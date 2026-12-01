@@ -14,8 +14,8 @@ public class GameManager : MonoBehaviour
     void Start()
     {
         UpdateScore();
-        gameOverUi.SetActive(false);
-        gameWinUi.SetActive(false);
+        if (gameOverUi != null) gameOverUi.SetActive(false);
+        if (gameWinUi != null) gameWinUi.SetActive(false);
 
         // thêm nhẹ để chắc chắn vào scene mới không bị đứng do timeScale = 0 từ scene trước
         Time.timeScale = 1;
@@ -36,7 +36,7 @@ public class GameManager : MonoBehaviour
 
     private void UpdateScore()
     {
-        scoreText.text = score.ToString();
+        if (scoreText != null) scoreText.text = score.ToString();
     }
 
     public void GameOver()
@@ -54,7 +54,45 @@ public class GameManager : MonoBehaviour
         score = 0;
         Time.timeScale = 0;
         ProCombatHUD.ShowRunSummary(isVictory: false);
-        if (gameOverUi != null) gameOverUi.SetActive(true);
+        if (gameOverUi != null)
+        {
+            BringPanelToTopOverlay(gameOverUi);
+            gameOverUi.SetActive(true);
+            GameFontManager.ApplyToAllInScene();
+        }
+    }
+
+    private void BringPanelToTopOverlay(GameObject uiPanel)
+    {
+        if (uiPanel == null) return;
+        var parentCanvas = uiPanel.GetComponentInParent<Canvas>(true);
+        if (parentCanvas != null && parentCanvas.renderMode == RenderMode.ScreenSpaceOverlay && parentCanvas.sortingOrder >= 600)
+            return;
+
+        var overlayGo = new GameObject("TopOverlayCanvas_" + uiPanel.name);
+        var overlayCanvas = overlayGo.AddComponent<Canvas>();
+        overlayCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        overlayCanvas.sortingOrder = 600;
+
+        var scaler = overlayGo.AddComponent<UnityEngine.UI.CanvasScaler>();
+        var srcScaler = parentCanvas != null ? parentCanvas.GetComponent<UnityEngine.UI.CanvasScaler>() : null;
+        if (srcScaler != null)
+        {
+            scaler.uiScaleMode = srcScaler.uiScaleMode;
+            scaler.referenceResolution = srcScaler.referenceResolution;
+            scaler.screenMatchMode = srcScaler.screenMatchMode;
+            scaler.matchWidthOrHeight = srcScaler.matchWidthOrHeight;
+            scaler.scaleFactor = srcScaler.scaleFactor;
+        }
+        else
+        {
+            scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1280, 720);
+            scaler.matchWidthOrHeight = 0.5f;
+        }
+
+        overlayGo.AddComponent<UnityEngine.UI.GraphicRaycaster>();
+        uiPanel.transform.SetParent(overlayGo.transform, false);
     }
 
 
@@ -71,7 +109,12 @@ public class GameManager : MonoBehaviour
         score = 0;
         Time.timeScale = 0;
         ProCombatHUD.ShowRunSummary(isVictory: true);
-        if (gameWinUi != null) gameWinUi.SetActive(true);
+        if (gameWinUi != null)
+        {
+            BringPanelToTopOverlay(gameWinUi);
+            gameWinUi.SetActive(true);
+            GameFontManager.ApplyToAllInScene();
+        }
     }
 
 
@@ -85,14 +128,15 @@ public class GameManager : MonoBehaviour
         KillStreakManager.Get().ResetStats();
         MutationSystem.ResetRun();
         CurseSystem.ResetCurse();
-        if (SceneManager.GetActiveScene().name == "Run")
+        string activeName = SceneManager.GetActiveScene().name;
+        if (activeName == "Run")
         {
             RunManager.Get().ResetRun();
             SceneTransition.Load("Run");
             return;
         }
         RunManager.Get().ResetRun();
-        SceneTransition.Load("map 1");
+        SceneTransition.Load(string.IsNullOrEmpty(activeName) ? "map 1" : activeName);
     }
 
     public void MainMenu()

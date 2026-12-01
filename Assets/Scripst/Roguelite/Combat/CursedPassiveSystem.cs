@@ -40,42 +40,42 @@ public static class CursedPassiveSystem
         new CursedSkillInfo
         {
             Id = CursedSkillId.StormCloud,
-            Name = "LÔI VÂN NGUYỀN RỦA",
-            Tag = "ĐÁM MÂY GIỰT SÉT",
+            Name = "CURSED STORM CLOUD",
+            Tag = "LIGHTNING CLOUD",
             IconPath = "CursedSkills/storm_cloud",
             AccentColor = new Color(0.28f, 0.85f, 1f),
-            Description = "• Triệu hồi đám mây sấm sét bay phía trên nhân vật.\n• Tự động giáng tia sét xuống quái gần nhất (25% gây choáng nhẹ).",
-            UpgradeHint = "Tăng sát thương sét, giảm hồi chiêu & giật đa mục tiêu ở Cấp 3!"
+            Description = "- Summons a storm cloud hovering above you.\n- Automatically strikes nearby enemies with lightning (25% mini-stun).",
+            UpgradeHint = "Higher damage, faster cooldown & multi-target strikes at Lv 3!"
         },
         new CursedSkillInfo
         {
             Id = CursedSkillId.HellfireOrbs,
-            Name = "HỎA CẦU ĐỊA NGỤC",
-            Tag = "CẦU LỬA XOAY QUANH",
+            Name = "HELLFIRE ORBS",
+            Tag = "ORBITING FIREBALLS",
             IconPath = "CursedSkills/fire_orb",
             AccentColor = new Color(1f, 0.42f, 0.14f),
-            Description = "• Triệu hồi các quả cầu lửa dung nham xoay tròn quanh thân.\n• Thiêu đốt mọi quái chạm vào & gây hiệu ứng Bỏng (Burn).",
-            UpgradeHint = "Cấp 1: 2 cầu lửa -> Cấp 2: 3 cầu lửa -> Cấp 3: 4 cầu lửa cực nhanh!"
+            Description = "- Summons magma fireballs orbiting around your body.\n- Scorches enemies on contact and inflicts Burn.",
+            UpgradeHint = "Lv 1: 2 Orbs -> Lv 2: 3 Orbs -> Lv 3: 4 Fast Orbs!"
         },
         new CursedSkillInfo
         {
             Id = CursedSkillId.VoidBlades,
-            Name = "HUYẾT KIẾM HƯ KHÔNG",
-            Tag = "KIẾM MA TỰ PHÓNG",
+            Name = "VOID BLOODBLADES",
+            Tag = "HOMING PHANTOM SWORDS",
             IconPath = "CursedSkills/void_blade",
             AccentColor = new Color(0.76f, 0.34f, 1f),
-            Description = "• Triệu hồi thanh kiếm bóng tối lơ lửng sau lưng nhân vật.\n• Tự động khóa mục tiêu & phóng xuyên quái (35% Chí mạng).",
-            UpgradeHint = "Mỗi cấp tăng thêm +1 thanh kiếm phóng liên hoàn & tăng sát thương!"
+            Description = "- Summons shadow blades floating behind your back.\n- Auto-locks and pierces nearby foes (35% Crit chance).",
+            UpgradeHint = "+1 extra homing blade per level & higher damage!"
         },
         new CursedSkillInfo
         {
             Id = CursedSkillId.FrostNova,
-            Name = "BĂNG HỒN BỘC PHÁ",
-            Tag = "VÒNG BĂNG LÀM CHẬM",
+            Name = "FROST SOUL NOVA",
+            Tag = "CHILLING ICE RING",
             IconPath = "CursedSkills/frost_shard",
             AccentColor = new Color(0.38f, 0.92f, 0.98f),
-            Description = "• Định kỳ kích nổ vòng băng hồn & phóng mảnh tinh thể xung quanh.\n• Gây sát thương băng và làm chậm 45% tốc độ quái (Frost).",
-            UpgradeHint = "Giảm hồi chiêu, tăng số lượng mảnh băng tinh thể & sát thương!"
+            Description = "- Periodically detonates an ice ring firing crystal shards.\n- Deals frost damage and slows enemies by 45% (Frost).",
+            UpgradeHint = "Shorter cooldown, more ice shards & higher damage!"
         }
     };
 
@@ -610,14 +610,15 @@ public class CursedPassiveRunner : MonoBehaviour
         var pe = target.GetComponent<PatrolEnemy1>();
         if (pe != null && !pe.IsDead)
         {
-            pe.takeDamageE(finalDmg, isCrit, hitPos, bypassShield: true);
+            // Skill bị động rương nguyền rủa: hiện -damage màu xám và KHÔNG đẩy lùi quái vật!
+            pe.takeDamageE(finalDmg, false, hitPos, bypassShield: true, applyKnockback: false, useGrayPopup: true);
             return;
         }
 
         var pb = target.GetComponent<PatrolBoss>();
         if (pb != null && pb.IsAlive)
         {
-            pb.takeDamageE(finalDmg, isCrit);
+            pb.takeDamageE(finalDmg, false);
             return;
         }
 
@@ -625,7 +626,7 @@ public class CursedPassiveRunner : MonoBehaviour
         if (hp != null && !hp.IsDead)
         {
             hp.TakeDamage(finalDmg, hitPos);
-            DamagePopup.Spawn(hitPos, finalDmg, popupColor, isCrit);
+            DamagePopup.SpawnGray(hitPos, finalDmg);
         }
     }
 }

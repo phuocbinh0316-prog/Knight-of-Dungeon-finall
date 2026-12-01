@@ -46,6 +46,8 @@ public class StatusEffectController : MonoBehaviour
     public static StatusEffectController GetOrAdd(GameObject target)
     {
         if (target == null) return null;
+        // Không đổi màu hay hiện chữ trạng thái (FROST/BURN/...) lên nhân vật người chơi!
+        if (target.CompareTag("Player") || target.GetComponent<Player>() != null) return null;
         return target.GetComponent<StatusEffectController>() ?? target.AddComponent<StatusEffectController>();
     }
 
@@ -209,16 +211,8 @@ public class StatusEffectController : MonoBehaviour
             return;
         }
 
-        string tag = "";
-        Color col = Color.white;
-        if (IsBurning) { tag += "BURN "; col = new Color(1f, 0.55f, 0.15f); }
-        if (IsBleeding) { tag += "BLEED "; col = new Color(1f, 0.25f, 0.3f); }
-        if (IsPoisoned) { tag += "POISON "; col = new Color(0.35f, 1f, 0.4f); }
-        if (IsFrosted) { tag += "FROST "; col = new Color(0.5f, 0.92f, 1f); }
-
-        statusLabel.text = tag.Trim();
-        statusLabel.color = col;
-        labelObj.SetActive(true);
+        // Ẩn hoàn toàn chữ TMP tự tạo (BURN / BLEED / POISON / FROST) — chỉ hiển thị số Burn/Damage từ asset!
+        labelObj.SetActive(false);
 
         // Nhuộm nhẹ màu băng/lửa/độc lên sprite nhân vật
         Color tint = IsFrosted ? new Color(0.65f, 0.92f, 1f, 1f)

@@ -211,21 +211,21 @@ public class MutationSystem : MonoBehaviour
 
     public static string GetStatLine(MutationType t) => t switch
     {
-        MutationType.FrostDash => "Đóng băng khi Lướt\nFrost 3.2s + Làm chậm 45%",
-        MutationType.ChainLightning => "Sét lan khi Chí mạng\n60% Sát thương lên 2 mục tiêu",
-        MutationType.VampiricCrit => "Hút máu kết liễu\n+1 HP mỗi mạng Crit / Trạng thái",
-        MutationType.ComboFrenzy => "Tích tầng Combo (Max 5)\n+50% Sát thương & +40% Tốc đánh",
-        MutationType.Berserker => "Cuồng nộ máu thấp (<=45%)\n+45% Sát thương & 100% CRIT",
+        MutationType.FrostDash => "Frost on Dash\nFrost 3.2s + 45% Slow",
+        MutationType.ChainLightning => "Chain Lightning on Crit\n60% DMG to 2 Targets",
+        MutationType.VampiricCrit => "Lifesteal Finisher\n+1 HP per Crit / Status Kill",
+        MutationType.ComboFrenzy => "Combo Stacks (Max 5)\n+50% DMG & +40% Atk Speed",
+        MutationType.Berserker => "Low HP Fury (<=45%)\n+45% DMG & 100% CRIT",
         _ => ""
     };
 
     public static string GetDescription(MutationType t) => t switch
     {
-        MutationType.FrostDash => "• Dash xuyên qua quái sẽ đóng băng chúng ngay phía sau lưng.\n• Kết hợp cực mạnh với Backstab Crit & Synergy (+40%).",
-        MutationType.ChainLightning => "• Mỗi đòn Chí mạng phóng tia sét nảy sang 2 kẻ địch gần nhất.\n• Giúp dọn đám đông cực nhanh khi đánh Combo 3 đòn.",
-        MutationType.VampiricCrit => "• Hạ gục kẻ địch bằng đòn Crit hoặc khi địch đang dính Burn/Bleed/Frost sẽ hồi ngay +1 HP thật.",
-        MutationType.ComboFrenzy => "• Mỗi đòn đánh trúng tích 1 tầng Frenzy trong 3.5 giây.\n• Giữ nhịp tấn công liên tục để chém siêu nhanh.",
-        MutationType.Berserker => "• Khi máu xuống dưới 45%, toàn bộ đòn đánh đều trở thành Chí mạng kèm +45% sát thương.",
+        MutationType.FrostDash => "- Dashing through enemies freezes them behind you.\n- Pairs strongly with Backstab Crit & Synergy (+40%).",
+        MutationType.ChainLightning => "- Every Critical Hit chains lightning to 2 nearby enemies.\n- Clears crowds rapidly with 3-hit combos.",
+        MutationType.VampiricCrit => "- Killing enemies with Crits or Burn/Bleed/Frost restores +1 HP.",
+        MutationType.ComboFrenzy => "- Each hit builds 1 Frenzy stack for 3.5 seconds.\n- Keep attacking continuously to slash at blazing speed.",
+        MutationType.Berserker => "- Below 45% HP, all attacks become guaranteed Crits with +45% damage.",
         _ => ""
     };
 
@@ -284,7 +284,7 @@ public class MutationSystem : MonoBehaviour
         pickerTitleTxt = CreateFittedText(pickerRoot.transform, "MUTATION RELIC UNLOCKED!", 22, 34, new Color(0.84f, 0.54f, 1f), TextAlignmentOptions.Center);
         SetCenterBox(pickerTitleTxt.rectTransform, new Vector2(0, 210), new Vector2(920, 48));
 
-        var sub = CreateFittedText(pickerRoot.transform, "Chọn 1 Bùa Đột Biến  —  Click chuột hoặc phím [1] [2] [3]  ([ESC] bỏ qua)", 13, 17, new Color(0.8f, 0.84f, 0.94f), TextAlignmentOptions.Center);
+        var sub = CreateFittedText(pickerRoot.transform, "Choose 1 Mutation Relic - Click or Press [1] [2] [3] ([ESC] Skip)", 13, 17, new Color(0.8f, 0.84f, 0.94f), TextAlignmentOptions.Center);
         SetCenterBox(sub.rectTransform, new Vector2(0, 170), new Vector2(920, 28));
 
         pickerRoot.SetActive(false);
@@ -301,7 +301,7 @@ public class MutationSystem : MonoBehaviour
         }
         if (pool.Count == 0)
         {
-            ScrollUpgradeUI.ShowScrollChoice("ALL MUTATIONS OWNED — BONUS SCROLL!");
+            ScrollUpgradeUI.ShowScrollChoice("ALL MUTATIONS OWNED - BONUS SCROLL!");
             return;
         }
 
@@ -390,8 +390,8 @@ public class MutationSystem : MonoBehaviour
 
         // Dải 4: Footer
         var footer = CreateBand(card.transform, "Footer", 248f, 42f, new Color(accent.r * 0.22f, accent.g * 0.22f, accent.b * 0.28f, 1f));
-        string slotNote = ActiveMutations.Count >= MaxSlots ? "(Thay ô cũ)" : $"Ô {ActiveMutations.Count + 1}/{MaxSlots}";
-        var fTxt = CreateFittedText(footer.transform, $"TRANG BỊ [{keyNum}]  •  {slotNote}", 11, 13.5f, Color.Lerp(accent, Color.white, 0.45f), TextAlignmentOptions.Center);
+        string slotNote = ActiveMutations.Count >= MaxSlots ? "(Replace Old)" : $"Slot {ActiveMutations.Count + 1}/{MaxSlots}";
+        var fTxt = CreateFittedText(footer.transform, $"EQUIP [{keyNum}] - {slotNote}", 11, 13.5f, Color.Lerp(accent, Color.white, 0.45f), TextAlignmentOptions.Center);
         StretchFill(fTxt.rectTransform, 10, 10, 4, 4);
 
         return card;
@@ -417,6 +417,7 @@ public class MutationSystem : MonoBehaviour
         var go = new GameObject("Txt");
         go.transform.SetParent(parent, false);
         var tmp = go.AddComponent<TextMeshProUGUI>();
+        GameFontManager.Apply(tmp);
         tmp.text = content;
         tmp.fontStyle = FontStyles.Bold;
         tmp.color = color;

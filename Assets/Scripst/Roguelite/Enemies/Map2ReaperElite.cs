@@ -130,6 +130,7 @@ public class Map2ReaperElite : MonoBehaviour
             eliteBadgeObj = new GameObject("EliteExclamationBadge");
             eliteBadgeObj.transform.SetParent(transform, false);
             var tmp = eliteBadgeObj.AddComponent<TextMeshPro>();
+            GameFontManager.Apply(tmp);
             tmp.text = "<color=#00F5D4><b>!</b></color>";
             tmp.fontSize = 7.2f;
             tmp.fontStyle = FontStyles.Bold;

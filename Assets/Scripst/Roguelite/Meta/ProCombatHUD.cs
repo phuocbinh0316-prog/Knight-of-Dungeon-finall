@@ -91,6 +91,7 @@ public class ProCombatHUD : MonoBehaviour
         var oldDock = instance.transform.Find("BottomLeftSkillDock");
         if (oldDock != null) Destroy(oldDock.gameObject);
 
+        instance.RefreshBossBarSprites();
         instance.ConfigureCanvasCamera();
         instance.BindPlayer(targetPlayer);
         instance.BindSkillButtons();
@@ -162,6 +163,86 @@ public class ProCombatHUD : MonoBehaviour
     {
         if (instance == null) return;
         instance.DisplayRunSummary(isVictory);
+    }
+
+    private void RefreshBossBarSprites()
+    {
+        if (bossBarRoot == null) return;
+        // Ẩn hoàn toàn khung đen/viền to bên ngoài — chỉ giữ thanh Health Bar sạch sẽ & dày hơn theo chiều dọc!
+        var rootImg = bossBarRoot.GetComponent<Image>();
+        if (rootImg != null) { rootImg.color = Color.clear; rootImg.enabled = false; }
+        var rootOutline = bossBarRoot.GetComponent<Outline>();
+        if (rootOutline != null) rootOutline.enabled = false;
+
+        var rootRt = bossBarRoot.GetComponent<RectTransform>();
+        if (rootRt != null)
+        {
+            rootRt.anchoredPosition = new Vector2(-24f, 22f);
+            rootRt.sizeDelta = new Vector2(560f, 112f);
+        }
+
+        if (bossNameTxt != null)
+        {
+            var nrt = bossNameTxt.rectTransform;
+            nrt.anchorMin = new Vector2(0.5f, 1f);
+            nrt.anchorMax = new Vector2(0.5f, 1f);
+            nrt.pivot = new Vector2(0.5f, 1f);
+            nrt.anchoredPosition = new Vector2(0f, -2f);
+            nrt.sizeDelta = new Vector2(540f, 26f);
+        }
+
+        var bgSp = Resources.Load<Sprite>("BossHealthBar/boss_bar_bg");
+        var fillSp = Resources.Load<Sprite>("BossHealthBar/boss_bar_fill");
+        var frameSp = Resources.Load<Sprite>("BossHealthBar/boss_bar_frame");
+
+        var bgTr = bossBarRoot.transform.Find("BossHpBg");
+        if (bgTr != null)
+        {
+            var bgRt = bgTr.GetComponent<RectTransform>();
+            if (bgRt != null)
+            {
+                bgRt.anchorMin = new Vector2(0.5f, 0f);
+                bgRt.anchorMax = new Vector2(0.5f, 0f);
+                bgRt.pivot = new Vector2(0.5f, 0f);
+                bgRt.anchoredPosition = new Vector2(0f, 4f);
+                bgRt.sizeDelta = new Vector2(540f, 76f); // Dày hơn rõ rệt về chiều dọc
+            }
+            var bgImg = bgTr.GetComponent<Image>();
+            if (bgImg != null && bgSp != null) { bgImg.sprite = bgSp; bgImg.color = Color.white; }
+
+            var frTr = bgTr.Find("BossFrame");
+            if (frTr != null)
+            {
+                var frRt = frTr.GetComponent<RectTransform>();
+                if (frRt != null) { frRt.anchorMin = Vector2.zero; frRt.anchorMax = Vector2.one; frRt.offsetMin = Vector2.zero; frRt.offsetMax = Vector2.zero; }
+                var frImg = frTr.GetComponent<Image>();
+                if (frImg != null && frameSp != null) { frImg.sprite = frameSp; frImg.color = Color.white; }
+            }
+            else if (frameSp != null)
+            {
+                var frGo = new GameObject("BossFrame");
+                frGo.transform.SetParent(bgTr, false);
+                var frImg = frGo.AddComponent<Image>();
+                frImg.sprite = frameSp;
+                frImg.color = Color.white;
+                frImg.raycastTarget = false;
+                var frRt = frImg.rectTransform;
+                frRt.anchorMin = Vector2.zero; frRt.anchorMax = Vector2.one; frRt.offsetMin = Vector2.zero; frRt.offsetMax = Vector2.zero;
+            }
+        }
+        if (bossHpFill != null && fillSp != null)
+        {
+            bossHpFill.sprite = fillSp;
+            bossHpFill.color = Color.white;
+            var rt = bossHpFill.rectTransform;
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
+        }
+        if (bossTrailFill != null && fillSp != null)
+        {
+            bossTrailFill.sprite = fillSp;
+            var rt = bossTrailFill.rectTransform;
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
+        }
     }
 
     private void BindPlayer(Player p)
@@ -475,7 +556,7 @@ public class ProCombatHUD : MonoBehaviour
         var mutBox = CreatePanel(transform, "MutationSlotsBar", new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1),
             new Vector2(20, -172), new Vector2(292, 24), new Color(0.11f, 0.05f, 0.16f, 0.84f));
         AddOutline(mutBox, new Color(0.65f, 0.32f, 0.88f, 0.86f));
-        mutationsTxt = CreateText(mutBox.transform, "MUTATIONS: (Hạ Elite / Shop [F])", 10.5f, new Color(0.86f, 0.8f, 0.97f), Vector2.zero, new Vector2(278, 20), TextAlignmentOptions.Center);
+        mutationsTxt = CreateText(mutBox.transform, "MUTATIONS: (Defeat Elite / Shop [F])", 10.5f, new Color(0.86f, 0.8f, 0.97f), Vector2.zero, new Vector2(278, 20), TextAlignmentOptions.Center);
         mutationsTxt.enableAutoSizing = true;
         mutationsTxt.fontSizeMin = 9f;
         mutationsTxt.fontSizeMax = 11.5f;
@@ -497,21 +578,22 @@ public class ProCombatHUD : MonoBehaviour
         bossNameTxt = CreateText(bossBarRoot.transform, "FROST GUARDIAN", 17.5f,
             new Color(0.78f, 0.95f, 1f), new Vector2(0, 40), new Vector2(590, 24), TextAlignmentOptions.Center);
 
-        var barBg = CreateBossBarSprite(bossBarRoot.transform, "BossHpBg", "UI/BossHealthBar/no_health_bar", 0);
-        bossTrailFill = CreateBossBarSprite(barBg.transform, "BossTrail", "UI/BossHealthBar/health", 1).GetComponent<Image>();
+        var barBg = CreateBossBarSprite(bossBarRoot.transform, "BossHpBg", "BossHealthBar/boss_bar_bg", 0);
+        bossTrailFill = CreateBossBarSprite(barBg.transform, "BossTrail", "BossHealthBar/boss_bar_fill", 1).GetComponent<Image>();
         bossTrailFill.type = Image.Type.Filled;
         bossTrailFill.fillMethod = Image.FillMethod.Horizontal;
         bossTrailFill.fillOrigin = (int)Image.OriginHorizontal.Left;
-        bossTrailFill.color = new Color(0.7f, 0.88f, 1f, 0.72f);
+        bossTrailFill.color = new Color(1f, 0.92f, 0.72f, 0.78f);
 
-        bossHpFill = CreateBossBarSprite(barBg.transform, "BossHp", "UI/BossHealthBar/health", 2).GetComponent<Image>();
+        bossHpFill = CreateBossBarSprite(barBg.transform, "BossHp", "BossHealthBar/boss_bar_fill", 2).GetComponent<Image>();
         bossHpFill.type = Image.Type.Filled;
         bossHpFill.fillMethod = Image.FillMethod.Horizontal;
         bossHpFill.fillOrigin = (int)Image.OriginHorizontal.Left;
 
-        // Empty frame is drawn last so the border never gets clipped by fillAmount.
-        CreateBossBarSprite(barBg.transform, "BossFrame", "UI/BossHealthBar/empty_health_bar", 3);
+        // Empty frame is drawn last so the metallic pixel border never gets clipped by fillAmount.
+        CreateBossBarSprite(barBg.transform, "BossFrame", "BossHealthBar/boss_bar_frame", 3);
 
+        RefreshBossBarSprites();
         bossBarRoot.SetActive(false);
     }
 
@@ -552,10 +634,10 @@ public class ProCombatHUD : MonoBehaviour
         int mins = Mathf.FloorToInt(sec / 60f);
         int remSec = Mathf.FloorToInt(sec % 60f);
 
-        string header = isVictory ? "<color=#FFD940>VICTORY — RUN SUMMARY</color>" : "<color=#FF4C55>DEFEATED — RUN SUMMARY</color>";
+        string header = isVictory ? "<color=#FFD940>VICTORY - RUN SUMMARY</color>" : "<color=#FF4C55>DEFEATED - RUN SUMMARY</color>";
         summaryTxt.text = $"{header}\n" +
-                          $"Kills: <b>{ks.TotalKills}</b>   |   Best Streak: <b>{ks.BestStreak}x</b>   |   Parries: <b>{ks.TotalParries}</b>\n" +
-                          $"Damage: <b>{Mathf.RoundToInt(ks.TotalDamageDealt)}</b>   |   Scrolls: <b>{ks.ScrollsCollected}</b>   |   Time: <b>{mins:00}:{remSec:00}</b>";
+                          $"Kills: <b>{ks.TotalKills}</b>  /  Best Streak: <b>{ks.BestStreak}x</b>  /  Parries: <b>{ks.TotalParries}</b>\n" +
+                          $"Damage: <b>{Mathf.RoundToInt(ks.TotalDamageDealt)}</b>  /  Scrolls: <b>{ks.ScrollsCollected}</b>  /  Time: <b>{mins:00}:{remSec:00}</b>";
         summaryBanner.SetActive(true);
     }
 
@@ -682,7 +764,7 @@ public class ProCombatHUD : MonoBehaviour
         {
             if (MutationSystem.ActiveMutations.Count == 0 && !MutationSystem.HasElementalCoating)
             {
-                mutationsTxt.text = "MUTATIONS: (Hạ Elite / Shop [F])";
+                mutationsTxt.text = "MUTATIONS: (Defeat Elite / Shop [F])";
             }
             else
             {
@@ -734,7 +816,7 @@ public class ProCombatHUD : MonoBehaviour
         if (bossNameTxt != null)
         {
             bossNameTxt.text = activeBoss.IsPhase2
-                ? $"{activeBoss.BossTitle}  —  <color=#86E8FF>PHASE II: ABSOLUTE ZERO</color>"
+                ? $"{activeBoss.BossTitle} - <color=#86E8FF>PHASE II: ABSOLUTE ZERO</color>"
                 : activeBoss.BossTitle;
         }
     }
@@ -779,6 +861,7 @@ public class ProCombatHUD : MonoBehaviour
         var go = new GameObject("Txt");
         go.transform.SetParent(parent, false);
         var tmp = go.AddComponent<TextMeshProUGUI>();
+        GameFontManager.Apply(tmp);
         tmp.text = text;
         tmp.fontSize = size;
         tmp.fontStyle = FontStyles.Bold;

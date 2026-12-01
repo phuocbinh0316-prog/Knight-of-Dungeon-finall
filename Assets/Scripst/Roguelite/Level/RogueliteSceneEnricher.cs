@@ -74,8 +74,8 @@ public static class RogueliteSceneEnricher
             usedPositions.Add(spot);
         }
 
-        // 6. Thăng cấp ngẫu nhiên Quái Tinh Anh ★ ELITE ★
-        PromoteRandomElites(player, targetElites);
+        // 6. KHÔNG tự động thăng cấp/spawn thêm Quái Tinh Anh ngẫu nhiên — mọi quái vật chỉ xuất hiện đúng những vị trí người chơi đã sắp xếp trên Scene!
+        // (PromoteRandomElites đã tắt theo yêu cầu)
 
         // 7. Biến quái thường Map 1 thành Quái Mini Địa Ngục (Hellspawn Cultist) cùng concept với Quái Tinh Anh
         if (mapTier == 1)

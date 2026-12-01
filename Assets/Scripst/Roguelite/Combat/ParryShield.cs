@@ -49,26 +49,13 @@ public class ParryShield : MonoBehaviour
 
     public bool TryTriggerParry()
     {
-        if (Time.timeScale <= 0f || IsParrying || Time.time < nextParryTime) return false;
-        StartCoroutine(ParryRoutine());
-        return true;
+        // Đã bỏ vòng Parry cũ trên phím L — đỡ đòn dùng trực tiếp animation cuối của Defend trong FireKnightController!
+        return false;
     }
 
     private void Update()
     {
-        if (Time.timeScale <= 0f) return;
-
-        bool pressed = Input.GetKeyDown(KeyCode.L) || Input.GetMouseButtonDown(1);
-        if (pressed)
-        {
-            TryTriggerParry();
-        }
-
-        // Quét đạn đang bay tới trong khung Parry để phản ngược ngay lập tức
-        if (IsParrying)
-        {
-            ReflectNearbyProjectiles();
-        }
+        // Không còn kích hoạt vòng tròn parry xanh khi bấm L
     }
 
     private IEnumerator ParryRoutine()

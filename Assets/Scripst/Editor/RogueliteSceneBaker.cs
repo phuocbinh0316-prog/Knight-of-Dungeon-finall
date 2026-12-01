@@ -21,6 +21,192 @@ namespace Knight.Editor
     {
         private const string RootName = "[Roguelite_Objects]";
 
+        [MenuItem("Roguelite/Bake HUD + Checkpoint + Elites into Active Scene (Safe)", false, 5)]
+        public static void BakeVisualsIntoActiveSceneSafe()
+        {
+            var scene = SceneManager.GetActiveScene();
+            if (!scene.IsValid())
+            {
+                Debug.LogWarning("[RogueliteSceneBaker] Không tìm thấy Scene đang mở.");
+                return;
+            }
+
+            // 1. Dựng & hiển thị trực tiếp ProCombatHUD_Canvas (HP/Stamina/Coin + Stats + 5 ô Skill) ngay trong Scene View & Game View
+            BakeProCombatHudIntoActiveScene(scene);
+
+            // 2. Đặt Tượng Thiên Thần Đá Checkpoint ở giữa map (nếu chưa có)
+            PlaceCheckpointInActiveScene();
+
+            // 3. Cập nhật ngoại hình Quái Tinh Anh (và Phù Thủy ở Map 2) hiển thị trực tiếp trong Scene View mà KHÔNG di chuyển vị trí hay đụng Tilemap
+            BakeElitesVisualsInActiveScene(scene);
+
+            // 4. Cập nhật nhân vật Player sang Fire Knight hiển thị trực tiếp ngay trong Scene View (Edit Mode)
+            BakeFireKnightPlayerInActiveScene();
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"<color=#10B981><b>[Roguelite]</b> Đã hiển thị đầy đủ Fire Knight + HUD + Checkpoint + Quái Tinh Anh trực tiếp vào Scene '{scene.name}' (KHÔNG đụng Tilemap). Hãy bấm Ctrl+S để lưu!</color>");
+        }
+
+        private static void BakeFireKnightPlayerInActiveScene()
+        {
+            var player = Object.FindAnyObjectByType<Player>();
+            if (player == null) return;
+
+            var fkIdle = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Resources/FireKnight/idle_0.png");
+            var sr = player.GetComponent<SpriteRenderer>();
+            if (sr != null && fkIdle != null)
+            {
+                Undo.RecordObject(sr, "Apply Fire Knight Sprite");
+                sr.sprite = fkIdle;
+                sr.color = Color.white;
+            }
+
+            var anim = player.GetComponent<Animator>();
+            if (anim != null)
+            {
+                Undo.RecordObject(anim, "Disable Legacy Animator");
+                anim.enabled = false;
+            }
+
+            if (player.GetComponent<FireKnightController>() == null)
+            {
+                Undo.AddComponent<FireKnightController>(player.gameObject);
+            }
+
+            EditorUtility.SetDirty(player.gameObject);
+        }
+
+        [MenuItem("Roguelite/Bake HUD into Active Scene Only", false, 6)]
+        public static void BakeHudMenuOnly()
+        {
+            var scene = SceneManager.GetActiveScene();
+            if (!scene.IsValid()) return;
+            BakeProCombatHudIntoActiveScene(scene);
+            EditorSceneManager.MarkSceneDirty(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"<color=#10B981><b>[HUD]</b> Đã dựng ProCombatHUD_Canvas trực tiếp vào Scene '{scene.name}'. Bấm Ctrl+S để lưu!</color>");
+        }
+
+        private static void BakeProCombatHudIntoActiveScene(Scene scene)
+        {
+            const string prefabDir = "Assets/Prefabs/Roguelite";
+            const string prefabPath = prefabDir + "/ProCombatHUD_Canvas.prefab";
+            if (!AssetDatabase.IsValidFolder("Assets/Prefabs")) AssetDatabase.CreateFolder("Assets", "Prefabs");
+            if (!AssetDatabase.IsValidFolder(prefabDir)) AssetDatabase.CreateFolder("Assets/Prefabs", "Roguelite");
+
+            // Xóa HUD cũ nếu đã có trong scene để dựng lại bản mới nhất (tránh trùng)
+            var existingHuds = Object.FindObjectsByType<ProCombatHUD>(FindObjectsSortMode.None);
+            foreach (var h in existingHuds)
+            {
+                if (h != null) Undo.DestroyObjectImmediate(h.gameObject);
+            }
+
+            var hudGo = new GameObject("ProCombatHUD_Canvas");
+            var hud = hudGo.AddComponent<ProCombatHUD>();
+            hud.BuildHUDForEditor();
+
+            // Lưu thành Prefab thật trong Project để chứng minh thiết kế và dùng lại cho các map khác
+            var prefabAsset = PrefabUtility.SaveAsPrefabAsset(hudGo, prefabPath);
+            Object.DestroyImmediate(hudGo);
+
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefabAsset, scene);
+            instance.name = "ProCombatHUD_Canvas";
+            var instHud = instance.GetComponent<ProCombatHUD>();
+            if (instHud != null) instHud.ConfigureCanvasCamera();
+            Undo.RegisterCreatedObjectUndo(instance, "Bake ProCombatHUD into Scene");
+            EditorUtility.SetDirty(instance);
+        }
+
+        private static void BakeElitesVisualsInActiveScene(Scene scene)
+        {
+            int tier = DetectTier(scene.name);
+
+            if (tier == 2)
+            {
+                // Map 2: Quái Tinh Anh là Spectral Soul Reaper (Map2ReaperElite) + Phù Thủy (DarkWitchEnemy)
+                var reaperSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Resources/Map2Elite/reaper_idle.png");
+                var witchSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Resources/Map2Witch/witch_idle.png");
+
+                // Đảm bảo có ít nhất 1 Map2ReaperElite hiện hình rõ trong Scene View
+                var reapers = Object.FindObjectsByType<Map2ReaperElite>(FindObjectsSortMode.None);
+                if (reapers.Length > 0)
+                {
+                    foreach (var r in reapers)
+                    {
+                        if (r == null) continue;
+                        var oldElite = r.GetComponent<EliteEnemy>();
+                        if (oldElite != null) Undo.DestroyObjectImmediate(oldElite);
+                        var sr = r.GetComponent<SpriteRenderer>();
+                        if (sr != null && reaperSprite != null) { Undo.RecordObject(sr, "Set Reaper Sprite"); sr.sprite = reaperSprite; sr.color = Color.white; }
+                        EditorUtility.SetDirty(r.gameObject);
+                    }
+                }
+                else
+                {
+                    // Chuyển các EliteEnemy cũ trên Map 2 sang Map2ReaperElite
+                    var oldElites = Object.FindObjectsByType<EliteEnemy>(FindObjectsSortMode.None);
+                    foreach (var oe in oldElites)
+                    {
+                        if (oe == null) continue;
+                        var go = oe.gameObject;
+                        Undo.DestroyObjectImmediate(oe);
+                        if (go.GetComponent<Map2ReaperElite>() == null) Undo.AddComponent<Map2ReaperElite>(go);
+                        go.name = "Map2_Spectral_Reaper_Elite";
+                        var sr = go.GetComponent<SpriteRenderer>();
+                        if (sr != null && reaperSprite != null) { Undo.RecordObject(sr, "Set Reaper Sprite"); sr.sprite = reaperSprite; sr.color = Color.white; }
+                        EditorUtility.SetDirty(go);
+                    }
+                }
+
+                // Cập nhật hình Phù Thủy (DarkWitchEnemy) cho các RangedEnemy trên Map 2
+                var rangedEnemies = Object.FindObjectsByType<RangedEnemy>(FindObjectsSortMode.None);
+                foreach (var re in rangedEnemies)
+                {
+                    if (re == null) continue;
+                    if (re.GetComponent<DarkWitchEnemy>() == null) Undo.AddComponent<DarkWitchEnemy>(re.gameObject);
+                    var sr = re.GetComponent<SpriteRenderer>();
+                    if (sr != null && witchSprite != null) { Undo.RecordObject(sr, "Set Witch Sprite"); sr.sprite = witchSprite; sr.color = Color.white; }
+                    EditorUtility.SetDirty(re.gameObject);
+                }
+            }
+            else
+            {
+                // Map 1 & Map 3: Đảm bảo Quái Tinh Anh Địa Ngục (Infernal_Elite_Demon) có sẵn hình sprite + component EliteEnemy trong Scene View
+                var eliteSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Resources/HellElite/hell_idle.png");
+                var elites = Object.FindObjectsByType<EliteEnemy>(FindObjectsSortMode.None);
+                if (elites.Length == 0)
+                {
+                    // Nếu chưa có quái nào gắn EliteEnemy, tự chọn con PatrolEnemy1 gần giữa map nhất
+                    var enemies = new List<PatrolEnemy1>(Object.FindObjectsByType<PatrolEnemy1>(FindObjectsSortMode.None));
+                    if (enemies.Count > 0)
+                    {
+                        enemies.Sort((a, b) => a.transform.position.x.CompareTo(b.transform.position.x));
+                        var mid = enemies[enemies.Count / 2];
+                        if (mid != null)
+                        {
+                            Undo.AddComponent<EliteEnemy>(mid.gameObject);
+                            mid.gameObject.name = "Infernal_Elite_Demon";
+                            elites = new[] { mid.GetComponent<EliteEnemy>() };
+                        }
+                    }
+                }
+
+                foreach (var el in elites)
+                {
+                    if (el == null) continue;
+                    var sr = el.GetComponent<SpriteRenderer>();
+                    if (sr != null && eliteSprite != null)
+                    {
+                        Undo.RecordObject(sr, "Set Elite Sprite");
+                        sr.sprite = eliteSprite;
+                        sr.color = Color.white;
+                    }
+                    EditorUtility.SetDirty(el.gameObject);
+                }
+            }
+        }
+
         [MenuItem("Roguelite/Bake Roguelite Elements Into Scenes", false, 10)]
         public static void BakeAllScenes()
         {
@@ -52,6 +238,139 @@ namespace Knight.Editor
             BakeSceneAtPath(active.path);
             AssetDatabase.SaveAssets();
             Debug.Log($"<color=#10B981><b>[RogueliteSceneBaker]</b> Đã nướng thành công vào Scene: {active.name}</color>");
+        }
+
+        [MenuItem("Roguelite/Place Checkpoint Statue in Active Scene", false, 12)]
+        public static void PlaceCheckpointInActiveScene()
+        {
+            var scene = SceneManager.GetActiveScene();
+            if (!scene.IsValid())
+            {
+                Debug.LogWarning("[RogueliteSceneBaker] Không tìm thấy Scene đang mở.");
+                return;
+            }
+
+            // 1. Tải sprite tượng Checkpoint từ Resources
+            var idleSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Resources/Checkpoint/checkpoint_angel_idle.png");
+            if (idleSprite == null)
+            {
+                Debug.LogError("[RogueliteSceneBaker] Không tìm thấy Assets/Resources/Checkpoint/checkpoint_angel_idle.png!");
+                return;
+            }
+
+            // 2. Tạo / cập nhật Prefab Checkpoint_AngelStatue.prefab để có thể kéo thả vào mọi Scene
+            const string prefabDir = "Assets/Prefabs/Roguelite";
+            const string prefabPath = prefabDir + "/Checkpoint_AngelStatue.prefab";
+            if (!AssetDatabase.IsValidFolder("Assets/Prefabs")) AssetDatabase.CreateFolder("Assets", "Prefabs");
+            if (!AssetDatabase.IsValidFolder(prefabDir)) AssetDatabase.CreateFolder("Assets/Prefabs", "Roguelite");
+
+            var temp = new GameObject("Checkpoint_AngelStatue");
+            temp.layer = 2;
+            var sr = temp.AddComponent<SpriteRenderer>();
+            sr.sprite = idleSprite;
+            sr.color = Color.white;
+            sr.sortingOrder = 4;
+
+            var col = temp.AddComponent<BoxCollider2D>();
+            col.isTrigger = true;
+            col.size = new Vector2(2.2f, 2.8f);
+            col.offset = new Vector2(0f, 1.4f);
+
+            temp.AddComponent<CheckpointStatue>();
+
+            var labelGo = new GameObject("CheckpointLabel");
+            labelGo.layer = 2;
+            labelGo.transform.SetParent(temp.transform, false);
+            labelGo.transform.localPosition = new Vector3(0f, 3.25f, 0f);
+            var tmp = labelGo.AddComponent<TMPro.TextMeshPro>();
+            tmp.text = "CHECKPOINT";
+            tmp.fontSize = 3.2f;
+            tmp.fontStyle = TMPro.FontStyles.Bold;
+            tmp.alignment = TMPro.TextAlignmentOptions.Center;
+            tmp.color = new Color(0.92f, 0.92f, 0.96f, 0.95f);
+            tmp.sortingOrder = 25;
+            tmp.rectTransform.sizeDelta = new Vector2(6f, 1f);
+
+            var prefabAsset = PrefabUtility.SaveAsPrefabAsset(temp, prefabPath);
+            Object.DestroyImmediate(temp);
+
+            // 3. Nếu Scene đã có sẵn Checkpoint_AngelStatue thì chọn luôn để chỉnh vị trí; ngược lại đặt mới ở giữa map
+            var existing = Object.FindAnyObjectByType<CheckpointStatue>();
+            GameObject instance;
+            if (existing != null)
+            {
+                instance = existing.gameObject;
+                var esr = instance.GetComponent<SpriteRenderer>();
+                if (esr != null && esr.sprite == null) esr.sprite = idleSprite;
+                Undo.RecordObject(instance.transform, "Update Checkpoint Statue");
+            }
+            else
+            {
+                instance = (GameObject)PrefabUtility.InstantiatePrefab(prefabAsset, scene);
+                instance.name = "Checkpoint_AngelStatue";
+                GameObject root = GameObject.Find(RootName);
+                if (root != null) instance.transform.SetParent(root.transform, true);
+
+                Vector3 midGroundPos = FindMidMapGroundPosition();
+                instance.transform.position = midGroundPos;
+                Undo.RegisterCreatedObjectUndo(instance, "Place Checkpoint Statue");
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            Selection.activeGameObject = instance;
+            if (SceneView.lastActiveSceneView != null)
+            {
+                SceneView.lastActiveSceneView.FrameSelected();
+            }
+
+            Debug.Log($"<color=#EF4444><b>[Checkpoint]</b> Đã đặt {instance.name} vào Scene '{scene.name}' tại {instance.transform.position}. Bạn có thể kéo chỉnh vị trí rồi bấm Ctrl+S để lưu!</color>");
+        }
+
+        private static Vector3 FindMidMapGroundPosition()
+        {
+            var player = Object.FindAnyObjectByType<Player>();
+            float minX = player != null ? player.transform.position.x : -10f;
+            float maxX = minX + 40f;
+            float minY = player != null ? player.transform.position.y - 6f : -6f;
+            float maxY = player != null ? player.transform.position.y + 12f : 12f;
+
+            var allCols = Object.FindObjectsByType<Collider2D>(FindObjectsSortMode.None);
+            foreach (var c in allCols)
+            {
+                if (c == null || c.isTrigger || !c.enabled) continue;
+                if (c.GetComponentInParent<Player>() != null || c.GetComponentInParent<PatrolEnemy1>() != null) continue;
+                Bounds b = c.bounds;
+                if (b.size.x < 1f && b.size.y < 0.2f) continue;
+                minX = Mathf.Min(minX, b.min.x);
+                maxX = Mathf.Max(maxX, b.max.x);
+                minY = Mathf.Min(minY, b.min.y);
+                maxY = Mathf.Max(maxY, b.max.y);
+            }
+
+            float midX = (minX + maxX) * 0.5f;
+            float[] probeHeights = { maxY + 2f, Mathf.Lerp(minY, maxY, 0.55f) + 2f, (player != null ? player.transform.position.y : 0f) + 4f, 4f };
+
+            for (float offset = 0f; offset <= 45f; offset += 2.0f)
+            {
+                float[] xs = offset == 0f ? new[] { midX } : new[] { midX + offset, midX - offset };
+                foreach (float x in xs)
+                {
+                    foreach (float py in probeHeights)
+                    {
+                        RaycastHit2D[] hits = Physics2D.RaycastAll(new Vector2(x, py), Vector2.down, 25f);
+                        foreach (var h in hits)
+                        {
+                            if (h.collider == null || h.collider.isTrigger) continue;
+                            if (h.collider.GetComponentInParent<Player>() != null || h.collider.GetComponentInParent<PatrolEnemy1>() != null) continue;
+                            if (h.normal.y < 0.75f) continue;
+                            return new Vector3(h.point.x, h.point.y, 0f);
+                        }
+                    }
+                }
+            }
+
+            // Fallback an toàn cho Map 1 (cạnh cao nguyên trung tâm)
+            return new Vector3(midX, player != null ? player.transform.position.y : 0f, 0f);
         }
 
         public static void BakeSceneAtPath(string path)

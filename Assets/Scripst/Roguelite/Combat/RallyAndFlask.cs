@@ -52,7 +52,7 @@ public class RallyAndFlask : MonoBehaviour
         }
 
         // Phím H uống bình máu
-        if (Input.GetKeyDown(KeyCode.H))
+        if (Input.GetKeyDown(KeyCode.R))
         {
             TryUseFlask();
         }

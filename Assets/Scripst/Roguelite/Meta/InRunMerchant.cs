@@ -56,7 +56,8 @@ public class InRunMerchant : MonoBehaviour
         CombatVFX.ApplyVfxLayer(bgSr, 114);
 
         var tmp = promptObj.AddComponent<TextMeshPro>();
-        tmp.text = "<color=#FFD700><b>[F]</b></color> <color=#FFFFFF><b>MERCHANT SHOP</b></color>\n<size=78%><color=#FFE57F><b>(Dùng Vàng mua nâng cấp)</b></color></size>";
+        GameFontManager.Apply(tmp);
+        tmp.text = "<color=#FFD700><b>[F]</b></color> <color=#FFFFFF><b>MERCHANT SHOP</b></color>\n<size=78%><color=#FFE57F><b>(Spend Gold for Upgrades)</b></color></size>";
         tmp.fontSize = 3.8f;
         tmp.fontStyle = FontStyles.Bold;
         tmp.alignment = TextAlignmentOptions.Center;
@@ -242,13 +243,13 @@ public class MerchantShopUI : MonoBehaviour
         titleHeaderTxt = MakeText(box.transform, "IN-RUN MERCHANT SHOP", 28, new Color(0.45f, 0.96f, 0.88f), new Vector2(0, 196), new Vector2(700, 44));
         goldHeaderTxt = MakeText(box.transform, "YOUR GOLD: 0 G", 20, new Color(1f, 0.86f, 0.25f), new Vector2(0, 155), new Vector2(700, 32));
 
-        CreateShopRow(box.transform, new Vector2(0, 95), "[1] REFILL HEALTH FLASK", "Nạp thêm +1 lượt uống Bình Máu [H]", 20, BuyFlask);
-        CreateShopRow(box.transform, new Vector2(0, 32), "[2] FULL HEAL FEAST", "Hồi 100% Máu ngay lập tức", 25, BuyFullHeal);
-        CreateShopRow(box.transform, new Vector2(0, -31), "[3] ELEMENTAL BLADE COATING", "Tẩm Lửa/Độc lên kiếm (45% gây Burn/Poison mỗi nhát)", 30, BuyCoating);
-        CreateShopRow(box.transform, new Vector2(0, -94), "[4] MUTATION RELIC", "Mở bảng chọn 1 trong 3 Bùa Đột Biến", 35, BuyMutation);
-        CreateShopRow(box.transform, new Vector2(0, -157), "[5] POWER SCROLL", "Mở bảng chọn Brutality / Tactics / Survival", 40, BuyScroll);
+        CreateShopRow(box.transform, new Vector2(0, 95), "[1] REFILL HEALTH FLASK", "Restore +1 Health Flask [R] charge", 20, BuyFlask);
+        CreateShopRow(box.transform, new Vector2(0, 32), "[2] FULL HEAL FEAST", "Immediately restore 100% HP", 25, BuyFullHeal);
+        CreateShopRow(box.transform, new Vector2(0, -31), "[3] ELEMENTAL BLADE COATING", "Coat blade with Fire/Poison (45% Burn/Poison per hit)", 30, BuyCoating);
+        CreateShopRow(box.transform, new Vector2(0, -94), "[4] MUTATION RELIC", "Choose 1 of 3 Mutation Relics", 35, BuyMutation);
+        CreateShopRow(box.transform, new Vector2(0, -157), "[5] POWER SCROLL", "Choose Brutality / Tactics / Survival", 40, BuyScroll);
 
-        feedbackTxt = MakeText(box.transform, "Nhấn [1]–[5] hoặc Click để mua  |  [ESC] hoặc [F] để đóng", 15, new Color(0.8f, 0.84f, 0.94f), new Vector2(0, -210), new Vector2(700, 28));
+        feedbackTxt = MakeText(box.transform, "Press [1]-[5] or Click to Buy / [ESC] to Close", 15, new Color(0.8f, 0.84f, 0.94f), new Vector2(0, -210), new Vector2(700, 28));
 
         root.SetActive(false);
     }
@@ -279,6 +280,7 @@ public class MerchantShopUI : MonoBehaviour
         var go = new GameObject("Txt");
         go.transform.SetParent(parent, false);
         var tmp = go.AddComponent<TextMeshProUGUI>();
+        GameFontManager.Apply(tmp);
         tmp.text = txt;
         tmp.fontSize = size;
         tmp.fontStyle = FontStyles.Bold;
@@ -298,10 +300,10 @@ public class MerchantShopUI : MonoBehaviour
         if (titleHeaderTxt != null)
         {
             string mapName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.ToUpperInvariant();
-            titleHeaderTxt.text = $"MERCHANT SHOP  —  {mapName}";
+            titleHeaderTxt.text = $"MERCHANT SHOP - {mapName}";
         }
         RefreshGold();
-        if (feedbackTxt != null) feedbackTxt.text = "Nhấn [1]–[5] hoặc Click để mua  |  [ESC] để đóng";
+        if (feedbackTxt != null) feedbackTxt.text = "Press [1]-[5] or Click to Buy / [ESC] to Close";
         root.SetActive(true);
     }
 
@@ -334,7 +336,7 @@ public class MerchantShopUI : MonoBehaviour
     {
         if (!RunManager.Get().TrySpendGold(cost))
         {
-            if (feedbackTxt != null) feedbackTxt.text = "<color=#FF5566>Không đủ Vàng! Hãy nhặt Coin hoặc hạ thêm quái.</color>";
+            if (feedbackTxt != null) feedbackTxt.text = "<color=#FF5566>Not enough Gold! Collect coins or defeat more foes.</color>";
             return false;
         }
         RefreshGold();
@@ -350,10 +352,10 @@ public class MerchantShopUI : MonoBehaviour
         if (flask == null) return;
         if (flask.FlaskCharges >= flask.MaxFlaskCharges)
         {
-            if (feedbackTxt != null) feedbackTxt.text = "<color=#FFD940>Bình máu đã đầy rồi!</color>";
+            if (feedbackTxt != null) feedbackTxt.text = "<color=#FFD940>Health Flask is already full!</color>";
             return;
         }
-        if (TryPurchase(20, "Đã nạp thêm +1 Bình Máu [H]!"))
+        if (TryPurchase(20, "Restored +1 Health Flask [R]!"))
         {
             flask.AddFlaskCharge(1, false);
         }
@@ -363,7 +365,7 @@ public class MerchantShopUI : MonoBehaviour
     {
         var p = FindAnyObjectByType<Player>();
         if (p == null) return;
-        if (TryPurchase(25, "Đã hồi phục 100% HP!"))
+        if (TryPurchase(25, "Restored 100% HP!"))
         {
             p.Heal(p.MaxHealth);
         }
@@ -373,10 +375,10 @@ public class MerchantShopUI : MonoBehaviour
     {
         if (MutationSystem.HasElementalCoating)
         {
-            if (feedbackTxt != null) feedbackTxt.text = "<color=#FFD940>Kiếm của bạn đã được Tẩm Lửa/Độc rồi!</color>";
+            if (feedbackTxt != null) feedbackTxt.text = "<color=#FFD940>Blade is already coated with Fire/Poison!</color>";
             return;
         }
-        if (TryPurchase(30, "Đã tẩm Lửa/Độc lên vũ khí!"))
+        if (TryPurchase(30, "Coated weapon with Fire/Poison!"))
         {
             MutationSystem.EnableElementalCoating();
         }
@@ -384,7 +386,7 @@ public class MerchantShopUI : MonoBehaviour
 
     private void BuyMutation()
     {
-        if (TryPurchase(35, "Đang mở Bùa Đột Biến..."))
+        if (TryPurchase(35, "Opening Mutation Relic..."))
         {
             Close();
             MutationSystem.ShowMutationPicker("MERCHANT MUTATION RELIC!");
@@ -393,7 +395,7 @@ public class MerchantShopUI : MonoBehaviour
 
     private void BuyScroll()
     {
-        if (TryPurchase(40, "Đang mở Cuộn Sức Mạnh..."))
+        if (TryPurchase(40, "Opening Power Scroll..."))
         {
             Close();
             ScrollUpgradeUI.ShowScrollChoice("MERCHANT POWER SCROLL!");

@@ -66,6 +66,7 @@ public class Player : MonoBehaviour
     private ParryShield parryShield;
     private RallyAndFlask rallyAndFlask;
     private ActiveSkills activeSkills;
+    private FireKnightController fireKnight;
     private Collider2D[] ownColliders;
 
     private int comboStep = 0;
@@ -97,6 +98,7 @@ public class Player : MonoBehaviour
     private int wallJumpKickDir = 0;
     private float hurtInvulnerableUntil = 0f;
     private const float PostHitInvulnDuration = 0.45f;
+    private bool isDead = false;
 
     private void Awake()
     {
@@ -112,12 +114,15 @@ public class Player : MonoBehaviour
         parryShield = GetComponent<ParryShield>() ?? gameObject.AddComponent<ParryShield>();
         rallyAndFlask = GetComponent<RallyAndFlask>() ?? gameObject.AddComponent<RallyAndFlask>();
         activeSkills = GetComponent<ActiveSkills>() ?? gameObject.AddComponent<ActiveSkills>();
+        fireKnight = GetComponent<FireKnightController>() ?? gameObject.AddComponent<FireKnightController>();
 
         if (GetComponent<CameraLookAhead>() == null) gameObject.AddComponent<CameraLookAhead>();
     }
 
     void Start()
     {
+        // Cân bằng máu cơ bản Fire Knight tối thiểu 50 HP
+        if (maxHealth < 50f) maxHealth = 50f;
         maxHealth += MetaUpgrades.BonusHealth + ScrollUpgradeUI.SurvivalBonusHealth;
         currentHp = maxHealth;
         currentStamina = maxStamina;
@@ -146,7 +151,13 @@ public class Player : MonoBehaviour
 
     public void Heal(float amount)
     {
+        float before = currentHp;
         currentHp = Mathf.Min(maxHealth, currentHp + amount);
+        float gained = currentHp - before;
+        if (gained > 0.05f)
+        {
+            DamagePopup.SpawnHeal(transform.position, gained);
+        }
     }
 
     public void IncreaseMaxHealth(float extraHp, bool fullHeal = false)
@@ -169,6 +180,7 @@ public class Player : MonoBehaviour
 
     void Update()
     {
+        if (isDead) return;
         if (Time.timeScale <= 0f) return;
 
         UpdateHpBar();
@@ -459,7 +471,7 @@ public class Player : MonoBehaviour
             }
         }
 
-        if (Input.GetKeyDown(KeyCode.J) && Time.time >= nextAttackTime)
+        if (fireKnight == null && Input.GetKeyDown(KeyCode.J) && Time.time >= nextAttackTime)
         {
             nextAttackTime = Time.time + (weapons != null ? weapons.Cooldown : attackCooldown) * MutationSystem.GetAttackCooldownMultiplier();
             isAttackingTimer = 0.35f;
@@ -508,6 +520,92 @@ public class Player : MonoBehaviour
         {
             if (AudioManager.Instance != null) AudioManager.Instance.PlaySFX(AudioManager.Instance.run, runSfxVolume);
             runSfxTimer = runSfxInterval;
+        }
+    }
+
+    public void DealFireKnightHit(int comboTier, float damageMult, float extraRange, bool applyBurn, float burnDuration = 5.0f)
+    {
+        comboStep = Mathf.Clamp(comboTier, 1, 3);
+        float rawDmg = Mathf.Max(4f, weapons != null ? weapons.Damage : damageP);
+        float baseDmg = rawDmg
+                        * damageMult
+                        * MetaUpgrades.DamageMultiplier
+                        * ScrollUpgradeUI.BrutalityDamageMultiplier
+                        * MutationSystem.GetDamageMultiplier(this);
+        float radius = (weapons != null ? weapons.Range : attackRadius) + extraRange;
+
+        Vector2 origin = attackPoint != null
+            ? (Vector2)attackPoint.position
+            : (Vector2)transform.position + new Vector2((facingRight ? 1f : -1f) * 1.15f, 1.0f);
+
+        Collider2D[] hits = Physics2D.OverlapCircleAll(origin, radius, LayerPlayer);
+        var done = new HashSet<GameObject>();
+
+        foreach (var h in hits)
+        {
+            GameObject root = h.attachedRigidbody != null ? h.attachedRigidbody.gameObject : h.gameObject;
+            if (root == gameObject || !done.Add(root)) continue;
+
+            bool isBackstab = false;
+            bool isStunned = false;
+            bool hasSynergy = false;
+
+            var telegraph = root.GetComponent<EnemyTelegraph>();
+            if (telegraph != null) isStunned = telegraph.IsStunned;
+
+            var status = root.GetComponent<StatusEffectController>();
+            if (status != null && status.HasAnyAffliction) hasSynergy = true;
+
+            var e1 = root.GetComponent<PatrolEnemy1>();
+            if (e1 != null) isBackstab = (facingRight == e1.IsFacingRight);
+
+            bool isCrit = (comboStep == 3) || isBackstab || isStunned || MutationSystem.IsBerserkerCritActive(this);
+            float finalDmg = baseDmg * (isCrit ? 1.75f : 1f);
+            if (hasSynergy)
+            {
+                finalDmg *= 1.4f;
+                DamagePopup.SpawnText(root.transform.position + Vector3.up * 1.15f, "SYNERGY!", new Color(1f, 0.55f, 0.95f), 5.6f);
+            }
+
+            bool dealt = false;
+            if (e1 != null && !e1.IsDead)
+            {
+                e1.takeDamageE(finalDmg, isCrit, transform.position, bypassShield: comboStep == 3);
+                dealt = true;
+            }
+            else
+            {
+                var boss = root.GetComponent<PatrolBoss>();
+                if (boss != null && boss.IsAlive)
+                {
+                    boss.takeDamageE(finalDmg, isCrit);
+                    dealt = true;
+                }
+                else
+                {
+                    var dmgable = root.GetComponent<IDamageable>();
+                    if (dmgable != null)
+                    {
+                        dmgable.TakeDamage(finalDmg, root.transform.position);
+                        DamagePopup.Spawn(root.transform.position + Vector3.up * 0.7f, finalDmg, isCrit ? new Color(1f, 0.85f, 0.2f) : Color.white, isCrit);
+                        dealt = true;
+                    }
+                }
+            }
+
+            if (dealt)
+            {
+                if (applyBurn)
+                {
+                    var st = StatusEffectController.GetOrAdd(root);
+                    if (st != null) st.Apply(StatusType.Burn, burnDuration, 0.75f);
+                }
+                NotifyDamageDealt(finalDmg);
+                MutationSystem.OnPlayerHitTarget(this, root, finalDmg, isCrit);
+                HitStop.Do(isCrit ? 0.05f : 0.025f);
+                CameraShake.Shake(isCrit ? 0.22f : 0.10f);
+                CombatVFX.SpawnBurst(root.transform.position + Vector3.up * 0.8f, new Color(1f, 0.55f, 0.15f, 0.95f), isCrit ? 10 : 6, 2f, 5.5f, 0.15f, 0.28f, 3f);
+            }
         }
     }
 
@@ -620,8 +718,19 @@ public class Player : MonoBehaviour
 
     public void TakeDamageP(float damage, Vector2 attackerPosition, GameObject attacker)
     {
+        if (isDead) return;
         if (dash != null && dash.IsInvulnerable) return;
         if (groundSlam != null && groundSlam.IsSlamming) return;
+
+        // Fire Knight Defend [L] (tính ở các frame cuối của animation Defend): đỡ trọn đòn tấn công (0 sát thương)!
+        if (fireKnight != null && fireKnight.IsDefending)
+        {
+            CombatVFX.SpawnBurst(transform.position + new Vector3(facingRight ? 0.8f : -0.8f, 1.1f, 0f), new Color(1f, 0.82f, 0.28f, 1f), 10, 2f, 5.5f, 0.15f, 0.25f, 2f);
+            DamagePopup.SpawnText(transform.position + Vector3.up * 2.2f, "BLOCKED!", new Color(1f, 0.88f, 0.35f), 6.0f);
+            CameraShake.Shake(0.14f);
+            if (AudioManager.Instance != null) AudioManager.Instance.SFX_Hit();
+            return;
+        }
         if (Time.time < hurtInvulnerableUntil) return; // Khung bất tử ngắn sau khi trúng đòn tránh bị quái đánh cộng dồn
 
         // Kiểm tra Parry trước khi nhận sát thương!
@@ -655,11 +764,55 @@ public class Player : MonoBehaviour
         }
 
         if (currentHp <= 0) Die();
+        else if (fireKnight != null && actualLost > 0f) fireKnight.PlayTakeHit();
     }
 
     private void Die()
     {
+        if (isDead) return;
+        isDead = true;
+
         CurseSystem.ResetCurse();
+        if (rb != null) rb.linearVelocity = new Vector2(0f, Mathf.Min(0f, rb.linearVelocity.y));
+        if (fireKnight != null) fireKnight.PlayDeath();
+        if (AudioManager.Instance != null) AudioManager.Instance.SFX_Die();
+
+        StartCoroutine(DeathFadeAndGameOverRoutine());
+    }
+
+    private IEnumerator DeathFadeAndGameOverRoutine()
+    {
+        // Tạo lớp phủ đen toàn màn hình mờ dần trong 2 giây (nằm trên toàn bộ asset/map, dưới UI Game Over)
+        var fadeCanvasGo = new GameObject("DeathScreenFadeCanvas");
+        var canvas = fadeCanvasGo.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 550;
+
+        var imgGo = new GameObject("FadeOverlay");
+        imgGo.transform.SetParent(fadeCanvasGo.transform, false);
+        var fadeImg = imgGo.AddComponent<Image>();
+        fadeImg.color = new Color(0f, 0f, 0f, 0f);
+        fadeImg.raycastTarget = false;
+        var rt = fadeImg.rectTransform;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
+
+        // Chạy animation Death 13 frame của Fire Knight đồng thời làm tối dần màn hình trong đúng 2 giây
+        const float fadeDuration = 2.0f;
+        float elapsed = 0f;
+        while (elapsed < fadeDuration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / fadeDuration);
+            // Bắt đầu tối nhẹ từ 0.25s để thấy rõ đầu animation Death rồi tối sâu dần về cuối
+            float fadeT = Mathf.Clamp01((t - 0.12f) / 0.88f);
+            fadeImg.color = new Color(0f, 0f, 0f, Mathf.SmoothStep(0f, 0.78f, fadeT));
+            yield return null;
+        }
+
+        // Sau 2 giây mới hiển thị bảng UI Game Over / Replay
         if (gameManager != null) gameManager.GameOver();
     }
 
@@ -683,6 +836,7 @@ public class Player : MonoBehaviour
         if (collision.CompareTag("Coin"))
         {
             if (AudioManager.Instance != null) AudioManager.Instance.SFX_TakeCoin();
+            DamagePopup.SpawnCoin(transform.position, 5);
             Destroy(collision.gameObject);
             if (gameManager != null) gameManager.AddScore(1);
         }
@@ -703,8 +857,7 @@ public class Player : MonoBehaviour
         }
         if (collision.CompareTag("File"))
         {
-            currentHp += 10f;
-            if (currentHp > maxHealth) currentHp = maxHealth;
+            Heal(10f);
             Destroy(collision.gameObject);
         }
     }

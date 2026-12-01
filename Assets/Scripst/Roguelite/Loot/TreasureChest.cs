@@ -1,13 +1,18 @@
+using System.Collections;
 using TMPro;
 using UnityEngine;
 
 /// <summary>
 /// Rương Kho Báu Vàng (Treasure Chest) rải ngẫu nhiên trên các màn (map 1, map 2, map 3):
-/// Đứng gần nhấn [F] để mở — rơi ra Vàng (Gold), Cells và phần thưởng ngẫu nhiên (Hồi máu / Nạp Bình Máu / Cơ hội nhận Bùa Đột Biến!).
+/// - Mặc định chưa mở: hiển thị ảnh rương đóng (treasure_chest.png).
+/// - Đứng gần nhấn [F]: chạy animation rung bật nắp chuyển sang ảnh rương mở (treasure_chest_open.png),
+///   tung thưởng Vàng/Cells/Vật phẩm rồi tối màu lại để nhận biết đã nhặt.
 /// </summary>
 [RequireComponent(typeof(Collider2D))]
 public class TreasureChest : MonoBehaviour
 {
+    private static Sprite cachedOpenSprite;
+
     [SerializeField] private int minGold = 15;
     [SerializeField] private int maxGold = 28;
     [SerializeField] private int bonusCells = 5;
@@ -58,13 +63,14 @@ public class TreasureChest : MonoBehaviour
         var bgObj = new GameObject("PromptBg");
         bgObj.transform.SetParent(promptObj.transform);
         bgObj.transform.localPosition = Vector3.zero;
-        bgObj.transform.localScale = new Vector3(1.22f, 0.92f, 1f);
+        bgObj.transform.localScale = new Vector3(0.62f, 0.72f, 1f);
         var bgSr = bgObj.AddComponent<SpriteRenderer>();
         bgSr.sprite = GetPromptBadge();
         CombatVFX.ApplyVfxLayer(bgSr, 114);
 
         var tmp = promptObj.AddComponent<TextMeshPro>();
-        tmp.text = "<color=#FFD700><b>[F]</b></color> <color=#FFFFFF><b>TREASURE CHEST</b></color>\n<size=78%><color=#FFE57F><b>(Vàng + Vật phẩm ngẫu nhiên)</b></color></size>";
+        GameFontManager.Apply(tmp);
+        tmp.text = "<color=#FFD700><b>[F]</b></color> <color=#FFFFFF><b>TREASURE CHEST</b></color>\n<size=78%><color=#FFE57F><b>(Gold + Random Loot)</b></color></size>";
         tmp.fontSize = 3.7f;
         tmp.fontStyle = FontStyles.Bold;
         tmp.alignment = TextAlignmentOptions.Center;
@@ -168,21 +174,78 @@ public class TreasureChest : MonoBehaviour
 
     private void OpenChest()
     {
+        if (opened) return;
         opened = true;
         playerNear = false;
         if (promptObj != null) promptObj.SetActive(false);
-        if (chestSr != null) chestSr.color = new Color(0.5f, 0.46f, 0.4f, 0.72f);
 
+        if (cachedOpenSprite == null)
+        {
+            cachedOpenSprite = Resources.Load<Sprite>("Roguelite/treasure_chest_open");
+        }
+
+        StartCoroutine(PlayOpenChestAnimation());
+    }
+
+    private IEnumerator PlayOpenChestAnimation()
+    {
+        Vector3 origScale = transform.localScale;
+        Vector3 origPos = transform.position;
+
+        // Pha 1 (0.14s): Rung nhẹ & nén xuống chuẩn bị bật khóa rương
+        float t = 0f;
+        while (t < 0.14f)
+        {
+            t += Time.deltaTime;
+            float p = Mathf.Clamp01(t / 0.14f);
+            float shakeX = Mathf.Sin(p * Mathf.PI * 6f) * 0.06f;
+            transform.position = origPos + new Vector3(shakeX, 0f, 0f);
+            transform.localScale = new Vector3(origScale.x * (1f + 0.12f * p), origScale.y * (1f - 0.16f * p), origScale.z);
+            yield return null;
+        }
+
+        // Pha 2: Bật nắp mở thành ảnh asset 2 (treasure_chest_open) + tung hiệu ứng & phần thưởng!
+        transform.position = origPos;
+        if (chestSr != null && cachedOpenSprite != null)
+        {
+            chestSr.sprite = cachedOpenSprite;
+            chestSr.color = Color.white;
+        }
+
+        CombatVFX.SpawnShockwave(origPos + Vector3.up * 0.45f, new Color(1f, 0.86f, 0.25f, 0.95f), 0.3f, 2.5f, 0.32f);
+        CombatVFX.SpawnBurst(origPos + Vector3.up * 0.55f, new Color(1f, 0.88f, 0.28f, 1f), 16, 2.5f, 7f, 0.2f, 0.45f, 5f);
+        if (AudioManager.Instance != null) AudioManager.Instance.SFX_TakeCoin();
+
+        // Nảy nhẹ lên rồi hạ về bình thường đồng thời tối màu lại để biết rương đã được nhặt
+        t = 0f;
+        Color openedTint = new Color(0.42f, 0.40f, 0.44f, 1f);
+        while (t < 0.28f)
+        {
+            t += Time.deltaTime;
+            float p = Mathf.Clamp01(t / 0.28f);
+            float bounce = Mathf.Sin(p * Mathf.PI) * 0.18f;
+            transform.localScale = new Vector3(origScale.x * (1f - bounce * 0.4f), origScale.y * (1f + bounce), origScale.z);
+            if (chestSr != null)
+            {
+                chestSr.color = Color.Lerp(Color.white, openedTint, p);
+            }
+            yield return null;
+        }
+
+        transform.localScale = origScale;
+        if (chestSr != null) chestSr.color = openedTint;
+
+        GrantChestRewards();
+    }
+
+    private void GrantChestRewards()
+    {
         int gold = UnityEngine.Random.Range(minGold, maxGold + 1);
         RunManager.Get().AddGold(gold);
         RunManager.Get().AddCells(bonusCells);
 
-        CombatVFX.SpawnShockwave(transform.position + Vector3.up * 0.4f, new Color(1f, 0.86f, 0.25f, 0.95f), 0.3f, 2.5f, 0.32f);
-        CombatVFX.SpawnBurst(transform.position + Vector3.up * 0.5f, new Color(1f, 0.88f, 0.28f, 1f), 16, 2.5f, 7f, 0.2f, 0.45f, 5f);
-        if (AudioManager.Instance != null) AudioManager.Instance.SFX_TakeCoin();
-
-        // Phần thưởng phụ ngẫu nhiên: Nạp Flask / Hồi máu / hoặc Bùa Đột Biến!
         var player = FindAnyObjectByType<Player>();
+        DamagePopup.SpawnCoin(player != null ? (Vector2)player.transform.position : (Vector2)transform.position, gold);
         string extraLabel = "";
 
         float roll = UnityEngine.Random.value;

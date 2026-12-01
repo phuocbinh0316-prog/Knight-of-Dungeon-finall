@@ -130,9 +130,10 @@ public class PatrolEnemy1 : MonoBehaviour
 
     void Start()
     {
+        // Cân bằng máu & sát thương quái thường với Fire Knight (50 HP / 4-15 DMG)
+        if (maxHealth < 16f) maxHealth = 16f;
         currentHp = maxHealth;
-        // Đảm bảo quái đánh 2 damage theo yêu cầu cân bằng (kể cả quái ở ảnh 3)
-        if (damageE < 2f) damageE = 2f;
+        if (damageE < 4f) damageE = 4f;
         if (player == null)
         {
             var p = FindAnyObjectByType<Player>();
@@ -219,23 +220,35 @@ public class PatrolEnemy1 : MonoBehaviour
         {
             if (animator != null)
             {
-                isAttacking = true;
-                if (telegraph != null && !telegraph.IsPreparingAttack)
+                // Tăng tốc độ đánh thường của quái nhanh nhẹn hơn (1.10s / đòn, animator.speed = 1.05)
+                if (Time.time >= nextManualAttackTime)
                 {
-                    telegraph.ShowWarning(0.35f, null);
+                    isAttacking = true;
+                    nextManualAttackTime = Time.time + 1.10f;
+                    animator.speed = 1.05f;
+                    if (telegraph != null && !telegraph.IsPreparingAttack)
+                    {
+                        telegraph.ShowWarning(0.32f, null);
+                    }
+                    animator.SetBool("Attack1", true);
                 }
-                animator.SetBool("Attack1", true);
+                else if (Time.time >= nextManualAttackTime - 0.45f)
+                {
+                    isAttacking = false;
+                    animator.speed = 1f;
+                    animator.SetBool("Attack1", false);
+                }
             }
             else
             {
-                // Quái không dùng Animator (VD: Infernal_Elite_Demon) -> tự động cảnh báo & chém định kỳ!
+                // Quái không dùng Animator (VD: Infernal_Elite_Demon) -> giảm nhịp đánh xuống 1.85s
                 if (Time.time >= nextManualAttackTime && (telegraph == null || !telegraph.IsPreparingAttack))
                 {
                     isAttacking = true;
-                    nextManualAttackTime = Time.time + 1.35f;
+                    nextManualAttackTime = Time.time + 1.85f;
                     if (telegraph != null)
                     {
-                        telegraph.ShowWarning(0.38f, () =>
+                        telegraph.ShowWarning(0.45f, () =>
                         {
                             if (!isDead) Attack();
                         });
@@ -245,7 +258,7 @@ public class PatrolEnemy1 : MonoBehaviour
                         Attack();
                     }
                 }
-                else if (Time.time >= nextManualAttackTime - 0.55f)
+                else if (Time.time >= nextManualAttackTime - 0.65f)
                 {
                     isAttacking = false;
                 }
@@ -324,7 +337,7 @@ public class PatrolEnemy1 : MonoBehaviour
         takeDamageE(damage, isCritical, transform.position, true);
     }
 
-    public bool takeDamageE(float damage, bool isCritical, Vector3 attackerPos, bool bypassShield)
+    public bool takeDamageE(float damage, bool isCritical, Vector3 attackerPos, bool bypassShield, bool applyKnockback = true, bool useGrayPopup = false)
     {
         if (isDead) return false;
 
@@ -335,7 +348,7 @@ public class PatrolEnemy1 : MonoBehaviour
         }
 
         bool wasInterrupted = false;
-        if (telegraph != null)
+        if (!useGrayPopup && telegraph != null)
         {
             // Tỉ lệ STUN và ngắt đòn hạn chế ở mức 10%
             wasInterrupted = telegraph.TryInterrupt(0.10f);
@@ -347,10 +360,20 @@ public class PatrolEnemy1 : MonoBehaviour
             }
         }
 
-        GameFeel.OnHit(transform.position, damage, gameObject, isCritical);
+        if (useGrayPopup)
+        {
+            // Skill từ rương nguyền rủa: hiện số -damage màu xám (không dùng màu vàng/đỏ Critical)
+            DamagePopup.SpawnGray(transform.position, damage);
+            var hf = GetComponent<HitFlash>();
+            if (hf != null) hf.Flash();
+        }
+        else
+        {
+            GameFeel.OnHit(transform.position, damage, gameObject, isCritical);
+        }
 
-        // Knockback đẩy lùi nhẹ tạo lực tay đã hơn
-        if (rb != null && attackerPos != transform.position)
+        // Knockback đẩy lùi nhẹ (tắt khi là sát thương từ skill rương nguyền rủa)
+        if (applyKnockback && rb != null && attackerPos != transform.position)
         {
             float pushDir = Mathf.Sign(transform.position.x - attackerPos.x);
             if (Mathf.Approximately(pushDir, 0f)) pushDir = facingRight ? -1f : 1f;
@@ -373,7 +396,10 @@ public class PatrolEnemy1 : MonoBehaviour
     public void TakeDotDamage(float damage, Color popupColor)
     {
         if (isDead) return;
-        DamagePopup.Spawn(transform.position, damage, popupColor, false);
+        if (popupColor.r > 0.8f && popupColor.g > 0.35f && popupColor.b < 0.35f)
+            DamagePopup.SpawnBurn(transform.position, damage);
+        else
+            DamagePopup.Spawn(transform.position, damage, popupColor, false);
         currentHp -= damage;
         currentHp = Mathf.Max(currentHp, 0);
         if (currentHp <= 0) Die();
@@ -408,6 +434,12 @@ public class PatrolEnemy1 : MonoBehaviour
         {
             Vector3 spawnPosFile = new Vector3(transform.position.x + 0.5f, transform.position.y + 2f, 0);
             Instantiate(filePrefab, spawnPosFile, Quaternion.identity);
+        }
+
+        if (elite != null)
+        {
+            // Để EliteEnemy (Pengu) tự chạy trọn bộ animation Death rồi mới Destroy
+            return;
         }
 
         if (animator != null)

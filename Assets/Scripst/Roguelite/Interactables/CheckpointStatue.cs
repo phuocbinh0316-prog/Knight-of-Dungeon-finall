@@ -87,13 +87,15 @@ public class CheckpointStatue : MonoBehaviour
         statueSr.color = Color.white;
         statueSr.sortingOrder = 4;
 
-        // Hào quang phía sau tượng (mờ nhẹ khi chưa kích hoạt, sáng đỏ-vàng khi đã kích hoạt)
-        var auraGo = new GameObject("CheckpointAura");
+        // Hào quang phía sau tượng (tái sử dụng nếu đã có sẵn từ Prefab/Scene)
+        Transform existingAura = transform.Find("CheckpointAura");
+        GameObject auraGo = existingAura != null ? existingAura.gameObject : new GameObject("CheckpointAura");
         auraGo.layer = 2;
-        auraGo.transform.SetParent(transform, false);
+        if (existingAura == null) auraGo.transform.SetParent(transform, false);
         auraGo.transform.localPosition = new Vector3(0f, 1.45f, 0f);
         auraGo.transform.localScale = new Vector3(2.4f, 2.8f, 1f);
-        auraSr = auraGo.AddComponent<SpriteRenderer>();
+        auraSr = auraGo.GetComponent<SpriteRenderer>();
+        if (auraSr == null) auraSr = auraGo.AddComponent<SpriteRenderer>();
         auraSr.sprite = CombatVFX.GetCircleSprite();
         auraSr.color = new Color(0.55f, 0.55f, 0.65f, 0.14f);
         auraSr.sortingOrder = 3;
@@ -122,20 +124,13 @@ public class CheckpointStatue : MonoBehaviour
 
     private void BuildWorldLabel()
     {
-        var labelGo = new GameObject("CheckpointLabel");
-        labelGo.layer = 2;
-        labelGo.transform.SetParent(transform, false);
-        labelGo.transform.localPosition = new Vector3(0f, 3.25f, 0f);
-
-        labelTxt = labelGo.AddComponent<TextMeshPro>();
-        labelTxt.text = "CHECKPOINT";
-        labelTxt.fontSize = 3.2f;
-        labelTxt.fontStyle = FontStyles.Bold;
-        labelTxt.alignment = TextAlignmentOptions.Center;
-        labelTxt.color = new Color(0.85f, 0.85f, 0.92f, 0.9f);
-        labelTxt.sortingOrder = 25;
-        var rt = labelTxt.rectTransform;
-        rt.sizeDelta = new Vector2(6f, 1f);
+        // Ẩn hoàn toàn chữ TMP "CHECKPOINT" trên tượng theo yêu cầu (chỉ dùng sprite tượng)
+        Transform existingLabel = transform.Find("CheckpointLabel");
+        if (existingLabel != null)
+        {
+            existingLabel.gameObject.SetActive(false);
+        }
+        labelTxt = null;
     }
 
     private void Update()
@@ -202,11 +197,8 @@ public class CheckpointStatue : MonoBehaviour
 
         if (player != null)
         {
+            // Checkpoint chỉ lưu điểm hồi sinh (không hồi máu và không hiện heal number)
             player.SetCheckpointPosition(respawnPos);
-            player.Heal(player.MaxHealth);
-
-            var flask = player.GetComponent<RallyAndFlask>();
-            if (flask != null) flask.RefillAllFlasks();
         }
 
         ApplyActivatedVisuals(playBurst: true);

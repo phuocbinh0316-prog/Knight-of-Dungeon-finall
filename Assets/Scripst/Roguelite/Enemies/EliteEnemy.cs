@@ -27,6 +27,9 @@ public class EliteEnemy : MonoBehaviour
     private static Sprite cachedWalk;
     private static Sprite cachedAttack;
     private static Sprite cachedHurt;
+    private static Sprite[] penguIdle, penguMove, penguHurt;
+    private static Sprite[] penguPeck, penguIce, penguRay;
+    private static Sprite[] penguFxIce, penguFxFreeze;
     private static bool spritesLoaded;
 
     private Transform player;
@@ -46,9 +49,13 @@ public class EliteEnemy : MonoBehaviour
 
     private Vector3 spawnOrigin;
     private Vector3 lastPosition;
-    private float walkAnimTimer;
-    private float attackAnimTimer;
-    private bool wasAttacking;
+    private float animTimer;
+    private int animIndex;
+    private int animState = -1; // 0=idle, 1=move, 2=hurt
+    private bool penguActionPlaying;
+    private float nextPenguSkillTime;
+    private float penguPatrolDir = -1f;
+    private float nextPenguFlipTime;
     private float orbitAngle;
     private float nextTeleportTime;
     private float nextOrbHitTime;
@@ -56,14 +63,44 @@ public class EliteEnemy : MonoBehaviour
 
     public EliteAffix Affix => affix;
 
+    private static Sprite[] LoadPenguSeq(string prefix, int count)
+    {
+        var list = new System.Collections.Generic.List<Sprite>(count);
+        for (int i = 0; i < count; i++)
+        {
+            var s = Resources.Load<Sprite>("HellElite/Pengu/" + prefix + "_" + i);
+            if (s != null) list.Add(s);
+        }
+        return list.ToArray();
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetPenguStatics()
+    {
+        spritesLoaded = false;
+        cachedIdle = cachedWalk = cachedAttack = cachedHurt = null;
+        penguIdle = penguMove = penguHurt = null;
+        penguPeck = penguIce = penguRay = null;
+        penguFxIce = penguFxFreeze = null;
+    }
+
     private static void LoadHellDemonSprites()
     {
         if (spritesLoaded) return;
         spritesLoaded = true;
-        cachedIdle = Resources.Load<Sprite>("HellElite/hell_idle");
-        cachedWalk = Resources.Load<Sprite>("HellElite/hell_walk");
-        cachedAttack = Resources.Load<Sprite>("HellElite/hell_attack");
-        cachedHurt = Resources.Load<Sprite>("HellElite/hell_hurt");
+        penguIdle     = LoadPenguSeq("idle", 5);
+        penguMove     = LoadPenguSeq("move", 8);
+        penguHurt     = LoadPenguSeq("hurt", 4);
+        penguPeck     = LoadPenguSeq("attack_peck", 11);
+        penguIce      = LoadPenguSeq("attack_ice", 8);
+        penguRay      = LoadPenguSeq("attack_ray", 14);
+        penguFxIce    = LoadPenguSeq("fx_ice", 12);
+        penguFxFreeze = LoadPenguSeq("fx_freeze", 5);
+
+        cachedIdle   = (penguIdle != null && penguIdle.Length > 0) ? penguIdle[0] : Resources.Load<Sprite>("HellElite/hell_idle");
+        cachedWalk   = (penguMove != null && penguMove.Length > 0) ? penguMove[0] : Resources.Load<Sprite>("HellElite/hell_walk");
+        cachedAttack = (penguPeck != null && penguPeck.Length > 0) ? penguPeck[0] : Resources.Load<Sprite>("HellElite/hell_attack");
+        cachedHurt   = (penguHurt != null && penguHurt.Length > 0) ? penguHurt[0] : Resources.Load<Sprite>("HellElite/hell_hurt");
     }
 
     private void Start()
@@ -110,8 +147,8 @@ public class EliteEnemy : MonoBehaviour
 
         // Hiện dấu chấm than bên trái thanh máu của quái tinh anh theo yêu cầu thiết kế
         CreateEliteBadge();
-        if (affix == EliteAffix.LaserOrbs) CreateOrbitOrbs();
-        nextTeleportTime = Time.time + 3.8f;
+        nextPenguSkillTime = Time.time + 1.8f;
+        nextTeleportTime = Time.time + 9999f;
 
         // Làm mới HitFlash để nháy trúng cả sprite Ác Quỷ Địa Ngục mới
         var hf = GetComponent<HitFlash>();
@@ -173,6 +210,7 @@ public class EliteEnemy : MonoBehaviour
         eliteBadgeObj.transform.localPosition = new Vector3(-1.15f, 2.75f, 0f);
 
         var tmp = eliteBadgeObj.AddComponent<TextMeshPro>();
+        GameFontManager.Apply(tmp);
         tmp.text = "<color=#FF6600><b>!</b></color>";
         tmp.fontSize = 7.0f;
         tmp.fontStyle = FontStyles.Bold;
@@ -304,120 +342,327 @@ public class EliteEnemy : MonoBehaviour
             eliteBadgeObj.transform.position = new Vector3(transform.position.x - 1.12f, yWorld, transform.position.z);
         }
 
-        // Hào quang tàn lửa địa ngục bay lên quanh thân Ác Quỷ
-        if (UnityEngine.Random.value < 0.12f)
+        // Hào quang tinh thể băng lấp lánh quanh Quái Tinh Anh Pengu
+        if (UnityEngine.Random.value < 0.10f)
         {
-            Color ember = UnityEngine.Random.value < 0.5f
-                ? new Color(1f, 0.42f, 0.1f, 0.85f)
-                : new Color(0.95f, 0.16f, 0.18f, 0.8f);
+            Color frostSpark = UnityEngine.Random.value < 0.5f
+                ? new Color(0.55f, 0.94f, 1f, 0.85f)
+                : new Color(0.85f, 0.98f, 1f, 0.8f);
             Vector3 offset = new Vector3(UnityEngine.Random.Range(-0.6f, 0.6f), UnityEngine.Random.Range(0.2f, 2.2f), 0f);
-            CombatVFX.SpawnBurst(transform.position + offset, ember, 1, 0.5f, 1.8f, 0.14f, 0.38f, -2.0f);
+            CombatVFX.SpawnBurst(transform.position + offset, frostSpark, 1, 0.4f, 1.4f, 0.12f, 0.35f, -1.5f);
         }
 
         UpdateHellDemonAnimation();
 
-        if (player == null || (telegraph != null && telegraph.IsStunned)) return;
+        if (patrolEnemy != null && patrolEnemy.IsDead) return;
+        if (telegraph != null && telegraph.IsStunned) return;
 
-        float dist = Vector2.Distance(transform.position, player.position);
-        float dy = Mathf.Abs(transform.position.y - player.position.y);
-        if (dist > 10f) return;
-
-        // Chỉ dịch chuyển khi người chơi đang giao chiến trên CÙNG tầng đất & khu vực của Quái Tinh Anh
-        // (Tuyệt đối không dịch chuyển xuyên vách đá hay bỏ vị trí về đầu map!)
-        bool sameFloor = dy <= 2.2f
-                      && Mathf.Abs(player.position.y - spawnOrigin.y) <= 2.5f
-                      && Mathf.Abs(player.position.x - spawnOrigin.x) <= 12f;
-
-        if (affix == EliteAffix.Teleporter && sameFloor && Time.time >= nextTeleportTime && dist > 3.2f && dist <= 8.5f)
+        // Pengu tự chủ toàn bộ tuần tra hết khu vực đảo băng + auto-target đuổi theo người chơi khi xâm phạm lãnh thổ!
+        if (patrolEnemy != null && !penguActionPlaying)
         {
-            nextTeleportTime = Time.time + 5.2f;
-            StartCoroutine(TeleportBehindPlayerRoutine());
+            patrolEnemy.ExternalControl = true;
+            UpdatePenguTerritoryAI();
         }
-        else if (affix == EliteAffix.LaserOrbs)
+    }
+
+    private bool HasFloorAheadForPengu(float dir)
+    {
+        // Quét RaycastAll và BỎ QUA collider của chính Pengu, Player, quái khác và các Trigger (tránh tự chặn gây xoay tại chỗ!)
+        Vector2 footProbe = new Vector2(transform.position.x + dir * 1.15f, transform.position.y + 0.8f);
+        bool hasGround = false;
+        foreach (var h in Physics2D.RaycastAll(footProbe, Vector2.down, 2.4f))
         {
-            UpdateOrbitOrbs();
+            if (h.collider == null || h.collider.isTrigger) continue;
+            if (h.collider.transform == transform || h.collider.transform.IsChildOf(transform)) continue;
+            if (h.collider.GetComponentInParent<Player>() != null) continue;
+            if (h.collider.GetComponentInParent<PatrolEnemy1>() != null) continue;
+            hasGround = true;
+            break;
         }
+
+        bool hitWall = false;
+        Vector2 wallStart = new Vector2(transform.position.x + dir * 0.9f, transform.position.y + 1.0f);
+        foreach (var h in Physics2D.RaycastAll(wallStart, new Vector2(dir, 0f), 0.7f))
+        {
+            if (h.collider == null || h.collider.isTrigger) continue;
+            if (h.collider.transform == transform || h.collider.transform.IsChildOf(transform)) continue;
+            if (h.collider.GetComponentInParent<Player>() != null) continue;
+            if (h.collider.GetComponentInParent<PatrolEnemy1>() != null) continue;
+            hitWall = true;
+            break;
+        }
+        return hasGround && !hitWall;
+    }
+
+    private void UpdatePenguTerritoryAI()
+    {
+        float dt = Time.deltaTime;
+        bool playerInTerritory = false;
+        float dist = 999f;
+        float dx = 0f;
+
+        if (player != null)
+        {
+            dx = player.position.x - transform.position.x;
+            float dy = Mathf.Abs(player.position.y - transform.position.y);
+            dist = Mathf.Abs(dx);
+            // Xâm phạm lãnh thổ trên toàn bộ đảo băng (tầm 16.5u, cùng tầng đất)
+            playerInTerritory = dist <= 16.5f && dy <= 3.2f;
+        }
+
+        if (playerInTerritory)
+        {
+            float targetDir = Mathf.Abs(dx) > 0.35f ? (dx >= 0f ? 1f : -1f) : penguPatrolDir;
+            if (patrolEnemy != null && Mathf.Abs(dx) > 0.35f) patrolEnemy.FaceDirection(targetDir);
+
+            // CHỈ tung đòn khi ở trong phạm vi tấn công (tầm gần <= 3.2u ưu tiên mổ Peck; tầm trung <= 6.2u dùng Ice/Ray)
+            if (Time.time >= nextPenguSkillTime)
+            {
+                if (dist <= 3.2f)
+                {
+                    if (UnityEngine.Random.value < 0.72f) StartCoroutine(PenguPeckRoutine(targetDir));
+                    else StartCoroutine(PenguRayRoutine(targetDir));
+                    return;
+                }
+                else if (dist <= 6.2f)
+                {
+                    if (UnityEngine.Random.value < 0.5f) StartCoroutine(PenguIceTossRoutine(targetDir));
+                    else StartCoroutine(PenguRayRoutine(targetDir));
+                    return;
+                }
+            }
+
+            // Chưa tới tầm đánh hoặc đang hồi chiêu -> auto chạy thẳng về phía người chơi (dừng sát mép vực)
+            if (dist > 2.2f && HasFloorAheadForPengu(targetDir))
+            {
+                transform.position += new Vector3(targetDir * 4.4f * dt, 0f, 0f);
+            }
+        }
+        else
+        {
+            // Không có người chơi trong lãnh thổ -> đi tuần tra qua lại hết toàn bộ mặt đảo băng!
+            bool canGo = HasFloorAheadForPengu(penguPatrolDir);
+            if (!canGo && Time.time >= nextPenguFlipTime)
+            {
+                penguPatrolDir = -penguPatrolDir;
+                nextPenguFlipTime = Time.time + 0.5f;
+                canGo = HasFloorAheadForPengu(penguPatrolDir);
+            }
+            if (patrolEnemy != null) patrolEnemy.FaceDirection(penguPatrolDir);
+            if (canGo)
+            {
+                transform.position += new Vector3(penguPatrolDir * 2.8f * dt, 0f, 0f);
+            }
+        }
+    }
+
+    private void PlayPenguLoop(int stateId, Sprite[] frames, float fps, Sprite fallback)
+    {
+        if (animState != stateId)
+        {
+            animState = stateId;
+            animIndex = 0;
+            animTimer = 0f;
+        }
+        if (frames != null && frames.Length > 0)
+        {
+            animTimer += Time.deltaTime;
+            float dur = 1f / Mathf.Max(1f, fps);
+            if (animTimer >= dur)
+            {
+                animTimer -= dur;
+                animIndex = (animIndex + 1) % frames.Length;
+            }
+            visualSr.sprite = frames[animIndex % frames.Length];
+        }
+        else if (fallback != null)
+        {
+            visualSr.sprite = fallback;
+        }
+    }
+
+    private IEnumerator PenguPeckRoutine(float dir)
+    {
+        penguActionPlaying = true;
+        if (patrolEnemy != null) { patrolEnemy.ExternalControl = true; patrolEnemy.FaceDirection(dir); }
+
+        Sprite[] frames = penguPeck;
+        float frameDur = 1f / 11.5f; // Tốc độ ra đòn mổ nhanh dứt khoát hơn
+        bool hitDone = false;
+
+        if (frames != null && frames.Length > 0)
+        {
+            for (int i = 0; i < frames.Length; i++)
+            {
+                if (patrolEnemy != null && patrolEnemy.IsDead) break;
+                if (visualSr != null) visualSr.sprite = frames[i];
+
+                if (!hitDone && i == 5 && player != null)
+                {
+                    hitDone = true;
+                    float dx = player.position.x - transform.position.x;
+                    if (Mathf.Sign(dx) == dir && Mathf.Abs(dx) <= 3.4f && Mathf.Abs(player.position.y - transform.position.y) <= 2.2f)
+                    {
+                        var pc = player.GetComponent<Player>();
+                        if (pc != null) pc.TakeDamageP(6f, transform.position, gameObject);
+                        CameraShake.Shake(0.18f);
+                    }
+                    if (AudioManager.Instance != null) AudioManager.Instance.SFX_Attack();
+                }
+                yield return new WaitForSeconds(frameDur);
+            }
+        }
+
+        penguActionPlaying = false;
+        nextPenguSkillTime = Time.time + 1.25f;
+    }
+
+    private IEnumerator PenguIceTossRoutine(float dir)
+    {
+        penguActionPlaying = true;
+        if (patrolEnemy != null) { patrolEnemy.ExternalControl = true; patrolEnemy.FaceDirection(dir); }
+
+        Sprite[] frames = penguIce;
+        float frameDur = 1f / 11.0f;
+        bool spawnedFx = false;
+
+        if (frames != null && frames.Length > 0)
+        {
+            for (int i = 0; i < frames.Length; i++)
+            {
+                if (patrolEnemy != null && patrolEnemy.IsDead) break;
+                if (visualSr != null) visualSr.sprite = frames[i];
+
+                if (!spawnedFx && i == 4 && player != null)
+                {
+                    spawnedFx = true;
+                    Vector3 targetPos = new Vector3(player.position.x, transform.position.y, 0f);
+                    StartCoroutine(PlayPenguIceProjectileRoutine(transform.position + Vector3.right * dir * 0.9f, targetPos));
+                    if (AudioManager.Instance != null) AudioManager.Instance.SFX_Attack();
+                }
+                yield return new WaitForSeconds(frameDur);
+            }
+        }
+
+        penguActionPlaying = false;
+        nextPenguSkillTime = Time.time + 1.65f;
+    }
+
+    private IEnumerator PlayPenguIceProjectileRoutine(Vector3 startPos, Vector3 landPos)
+    {
+        var fxGo = new GameObject("PenguFx_Ice");
+        fxGo.transform.position = startPos;
+        var sr = fxGo.AddComponent<SpriteRenderer>();
+        if (visualSr != null) { sr.sortingLayerID = visualSr.sortingLayerID; sr.sortingOrder = visualSr.sortingOrder + 4; }
+        else CombatVFX.ApplyVfxLayer(sr, 62);
+
+        Sprite[] seq = penguFxIce;
+        int n = (seq != null && seq.Length > 0) ? seq.Length : 1;
+        float frameDur = 1f / 11.5f;
+        bool damaged = false;
+
+        for (int i = 0; i < n; i++)
+        {
+            if (seq != null && i < seq.Length) sr.sprite = seq[i];
+            float t = Mathf.Clamp01(i / 7f);
+            fxGo.transform.position = Vector3.Lerp(startPos, landPos, t);
+
+            // Đúng lúc khối băng rơi xuống đất vỡ ra (frame 7) -> gây sát thương (KHÔNG gắn Frost đổi màu Player!)
+            if (!damaged && i == 7)
+            {
+                damaged = true;
+                SpawnPenguFreezeFx(landPos);
+                if (player != null && Vector2.Distance(player.position, landPos) <= 2.2f)
+                {
+                    var pc = player.GetComponent<Player>();
+                    if (pc != null) pc.TakeDamageP(5f, landPos, gameObject);
+                }
+                if (AudioManager.Instance != null) AudioManager.Instance.SFX_Hit();
+            }
+            yield return new WaitForSeconds(frameDur);
+        }
+        Destroy(fxGo);
+    }
+
+    private void SpawnPenguFreezeFx(Vector3 pos)
+    {
+        if (penguFxFreeze == null || penguFxFreeze.Length == 0) return;
+        var go = new GameObject("PenguFx_Freeze");
+        go.transform.position = pos;
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = penguFxFreeze[0];
+        if (visualSr != null) { sr.sortingLayerID = visualSr.sortingLayerID; sr.sortingOrder = visualSr.sortingOrder + 5; }
+        else CombatVFX.ApplyVfxLayer(sr, 63);
+        var anim = go.AddComponent<FireSpriteOneShot>();
+        anim.Init(sr, penguFxFreeze, 10.5f);
+    }
+
+    private IEnumerator PenguRayRoutine(float dir)
+    {
+        penguActionPlaying = true;
+        if (patrolEnemy != null) { patrolEnemy.ExternalControl = true; patrolEnemy.FaceDirection(dir); }
+
+        Sprite[] frames = penguRay;
+        float frameDur = 1f / 11.0f;
+        bool rayHit = false;
+
+        if (frames != null && frames.Length > 0)
+        {
+            for (int i = 0; i < frames.Length; i++)
+            {
+                if (patrolEnemy != null && patrolEnemy.IsDead) break;
+                if (visualSr != null) visualSr.sprite = frames[i];
+
+                // Khung 8..11: bắn tia laser băng gây sát thương (KHÔNG gắn Frost đổi màu hay hiện chữ FROST lên Player!)
+                if (!rayHit && i >= 8 && i <= 11 && player != null)
+                {
+                    float dx = player.position.x - transform.position.x;
+                    if (Mathf.Sign(dx) == dir && Mathf.Abs(dx) <= 6.2f && Mathf.Abs(player.position.y - transform.position.y) <= 2.2f)
+                    {
+                        rayHit = true;
+                        var pc = player.GetComponent<Player>();
+                        if (pc != null) pc.TakeDamageP(6f, transform.position, gameObject);
+                        SpawnPenguFreezeFx(new Vector3(player.position.x, transform.position.y, 0f));
+                        CameraShake.Shake(0.22f);
+                    }
+                }
+                if (i == 8 && AudioManager.Instance != null) AudioManager.Instance.SFX_Attack();
+                yield return new WaitForSeconds(frameDur);
+            }
+        }
+
+        penguActionPlaying = false;
+        nextPenguSkillTime = Time.time + 1.65f;
     }
 
     private void UpdateHellDemonAnimation()
     {
         if (visualSr == null || visualObj == null) return;
+        if (penguActionPlaying) return;
 
         bool isChildVisual = visualObj != gameObject;
         bool isStunned = telegraph != null && telegraph.IsStunned;
-        bool isAttacking = (hostAnimator != null && hostAnimator.GetBool("Attack1"))
-                        || (patrolEnemy != null && patrolEnemy.IsAttacking);
         float speedX = Mathf.Abs(transform.position.x - lastPosition.x) / Mathf.Max(Time.deltaTime, 0.0001f);
         lastPosition = transform.position;
 
         if (isStunned)
         {
-            visualSr.sprite = cachedHurt != null ? cachedHurt : cachedIdle;
-            if (isChildVisual)
-            {
-                float shake = Mathf.Sin(Time.time * 40f) * 0.04f;
-                visualObj.transform.localPosition = new Vector3(shake, 0f, 0f);
-                visualObj.transform.localScale = Vector3.one * 1.16f;
-            }
-            wasAttacking = false;
+            PlayPenguLoop(2, penguHurt, 8.5f, cachedHurt ?? cachedIdle);
+            if (isChildVisual) visualObj.transform.localPosition = new Vector3(Mathf.Sin(Time.time * 32f) * 0.04f, 0f, 0f);
             return;
         }
 
-        if (isAttacking)
-        {
-            if (!wasAttacking)
-            {
-                attackAnimTimer = 0f;
-                wasAttacking = true;
-            }
-            attackAnimTimer += Time.deltaTime;
-            float cycle = attackAnimTimer % 0.72f;
-
-            // Giai đoạn 1 (0..0.28s): Vung đại kiếm qua vai tụ lực (hell_hurt)
-            // Giai đoạn 2 (0.28..0.72s): Chém xả dung nham xuống (hell_attack) + lóe vệt lửa!
-            if (cycle < 0.28f)
-            {
-                visualSr.sprite = cachedHurt != null ? cachedHurt : cachedIdle;
-                if (isChildVisual) visualObj.transform.localPosition = new Vector3(-0.08f, 0f, 0f);
-            }
-            else
-            {
-                if (visualSr.sprite != cachedAttack && cachedAttack != null)
-                {
-                    bool faceR = patrolEnemy == null || patrolEnemy.IsFacingRight;
-                    Vector3 slashPos = transform.position + new Vector3(faceR ? 1.35f : -1.35f, 1.1f, 0f);
-                    CombatVFX.SpawnSlashArc(slashPos, faceR, 3, isCrit: true);
-                }
-                visualSr.sprite = cachedAttack != null ? cachedAttack : cachedIdle;
-                if (isChildVisual) visualObj.transform.localPosition = new Vector3(0.14f, 0f, 0f);
-            }
-            if (isChildVisual) visualObj.transform.localScale = Vector3.one * 1.18f;
-            return;
-        }
-
-        wasAttacking = false;
         if (isChildVisual) visualObj.transform.localPosition = Vector3.zero;
 
         if (speedX > 0.25f)
         {
-            walkAnimTimer += Time.deltaTime * 6.5f;
-            bool stepFrame = Mathf.FloorToInt(walkAnimTimer) % 2 == 1;
-            visualSr.sprite = (stepFrame && cachedWalk != null) ? cachedWalk : cachedIdle;
-            if (isChildVisual)
-            {
-                float bobY = Mathf.Abs(Mathf.Sin(walkAnimTimer * Mathf.PI)) * 0.08f;
-                visualObj.transform.localPosition = new Vector3(0f, bobY, 0f);
-                visualObj.transform.localScale = Vector3.one * 1.16f;
-            }
+            PlayPenguLoop(1, penguMove, 9.5f, cachedWalk ?? cachedIdle);
+            if (isChildVisual) visualObj.transform.localScale = Vector3.one * 1.05f;
         }
         else
         {
-            visualSr.sprite = cachedIdle;
-            if (isChildVisual)
-            {
-                float breathe = 1f + 0.025f * Mathf.Sin(Time.time * 3.5f);
-                visualObj.transform.localScale = new Vector3(1.16f, 1.16f * breathe, 1f);
-            }
+            PlayPenguLoop(0, penguIdle, 8.0f, cachedIdle);
+            if (isChildVisual) visualObj.transform.localScale = Vector3.one * 1.05f;
         }
     }
 
@@ -471,28 +716,67 @@ public class EliteEnemy : MonoBehaviour
         }
     }
 
-    /// <summary>Gọi khi Quái Tinh Anh Địa Ngục bị hạ gục — nổ lửa địa ngục, thưởng Gold/Cells & mở bảng chọn Mutation!</summary>
+    /// <summary>Gọi khi Quái Tinh Anh Pengu bị hạ gục — chạy animation Death của Pengu rồi mới thưởng & Destroy!</summary>
     public void OnEliteKilled()
     {
         if (rewarded) return;
         rewarded = true;
 
+        StopAllCoroutines();
+        penguActionPlaying = true;
+
         foreach (var orb in orbitOrbs) if (orb != null) Destroy(orb.gameObject);
         if (labelObj != null) Destroy(labelObj);
         if (eliteBadgeObj != null) Destroy(eliteBadgeObj);
         if (eliteHpBarRoot != null) Destroy(eliteHpBarRoot);
-        if (visualObj != null && visualObj != gameObject) Destroy(visualObj);
+
+        // Vô hiệu hóa collider & physics để không va chạm nữa trong lúc chạy animation chết
+        foreach (var c in GetComponentsInChildren<Collider2D>()) if (c != null) c.enabled = false;
+        var rb = GetComponent<Rigidbody2D>();
+        if (rb != null) { rb.linearVelocity = Vector2.zero; rb.simulated = false; }
 
         RunManager.Get().AddGold(goldReward);
         RunManager.Get().AddCells(cellReward);
+        if (player != null) DamagePopup.SpawnCoin(player.position, goldReward);
 
-        DamagePopup.SpawnText(transform.position + Vector3.up * 2.0f, $"INFERNAL SLAIN! +{goldReward}G +{cellReward}C", new Color(1f, 0.55f, 0.18f), 7.2f);
-        CombatVFX.SpawnShockwave(transform.position + Vector3.up * 1.0f, new Color(1f, 0.35f, 0.1f, 0.95f), 0.4f, 4.2f, 0.45f);
-        CombatVFX.SpawnBurst(transform.position + Vector3.up * 1.0f, new Color(1f, 0.45f, 0.12f, 1f), 24, 3.5f, 9f, 0.26f, 0.55f, 5f);
+        StartCoroutine(PenguDeathRoutine());
+    }
+
+    private IEnumerator PenguDeathRoutine()
+    {
+        // Chạy toàn bộ các frame Death/Hurt của Pengu trong asset (pengu_hurt_0..3) kèm hiệu ứng vỡ băng & mờ dần
+        Sprite[] deathSeq = (penguHurt != null && penguHurt.Length > 0) ? penguHurt : null;
+        if (deathSeq != null && visualSr != null)
+        {
+            for (int i = 0; i < deathSeq.Length; i++)
+            {
+                visualSr.sprite = deathSeq[i];
+                yield return new WaitForSeconds(0.14f);
+            }
+        }
+
+        CombatVFX.SpawnShockwave(transform.position + Vector3.up * 1.0f, new Color(0.55f, 0.94f, 1f, 0.9f), 0.35f, 3.8f, 0.4f);
+        CombatVFX.SpawnBurst(transform.position + Vector3.up * 1.0f, new Color(0.65f, 0.95f, 1f, 1f), 20, 3f, 8f, 0.22f, 0.5f, 4f);
+        if (AudioManager.Instance != null) AudioManager.Instance.SFX_Hit();
+
+        // Mờ dần & ngã xuống trong 0.4s rồi mới xóa xác và mở bảng thưởng Mutation
+        float t = 0f;
+        while (t < 0.4f)
+        {
+            t += Time.deltaTime;
+            if (visualSr != null)
+            {
+                var c = visualSr.color;
+                c.a = Mathf.Lerp(1f, 0f, t / 0.4f);
+                visualSr.color = c;
+            }
+            yield return null;
+        }
 
         if (!ScrollUpgradeUI.IsOpen)
         {
-            MutationSystem.ShowMutationPicker("INFERNAL REWARD — CHOOSE MUTATION!");
+            MutationSystem.ShowMutationPicker("ELITE REWARD — CHOOSE MUTATION!");
         }
+        Destroy(gameObject);
     }
 }

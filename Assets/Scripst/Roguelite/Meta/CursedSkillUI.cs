@@ -53,7 +53,7 @@ public class CursedSkillUI : MonoBehaviour
         return instance;
     }
 
-    public static void ShowSkillChoice(string title = "CURSED CHEST — CHỌN KỸ NĂNG BỊ ĐỘNG!")
+    public static void ShowSkillChoice(string title = "CURSED CHEST - CHOOSE A PASSIVE SKILL!")
     {
         Get().Open(title);
     }
@@ -98,10 +98,10 @@ public class CursedSkillUI : MonoBehaviour
         bg.color = new Color(0.05f, 0.02f, 0.09f, 0.90f);
         StretchFill(bg.rectTransform);
 
-        titleText = CreateFittedText(panelRoot.transform, "CURSED CHEST — CHỌN KỸ NĂNG BỊ ĐỘNG!", 22, 32, new Color(1f, 0.34f, 0.62f), TextAlignmentOptions.Center);
+        titleText = CreateFittedText(panelRoot.transform, "CURSED CHEST - CHOOSE A PASSIVE SKILL!", 22, 32, new Color(1f, 0.34f, 0.62f), TextAlignmentOptions.Center);
         SetCenterBox(titleText.rectTransform, new Vector2(0, 222), new Vector2(980, 46));
 
-        var sub = CreateFittedText(panelRoot.transform, "Nhận sức mạnh bị động vĩnh viễn trong lượt chơi  —  Click chuột hoặc nhấn phím [1]  [2]  [3]", 13, 17, new Color(0.86f, 0.78f, 0.96f), TextAlignmentOptions.Center);
+        var sub = CreateFittedText(panelRoot.transform, "Gain a permanent passive power for this run - Click or Press [1] [2] [3]", 13, 17, new Color(0.86f, 0.78f, 0.96f), TextAlignmentOptions.Center);
         SetCenterBox(sub.rectTransform, new Vector2(0, 182), new Vector2(980, 28));
 
         float[] xs = { -320f, 0f, 320f };
@@ -207,7 +207,7 @@ public class CursedSkillUI : MonoBehaviour
         icrt.offsetMax = new Vector2(-8, -8);
 
         // 3. Level strip
-        view.LevelTxt = CreateFittedText(inner.transform, "MỚI — CẤP 1", 12, 16, new Color(1f, 0.86f, 0.35f), TextAlignmentOptions.Center);
+        view.LevelTxt = CreateFittedText(inner.transform, "NEW - LV 1", 12, 16, new Color(1f, 0.86f, 0.35f), TextAlignmentOptions.Center);
         var lrt = view.LevelTxt.rectTransform;
         lrt.anchorMin = new Vector2(0, 1);
         lrt.anchorMax = new Vector2(1, 1);
@@ -274,13 +274,13 @@ public class CursedSkillUI : MonoBehaviour
         card.IconImg.sprite = Resources.Load<Sprite>(info.IconPath);
 
         if (curLv == 0)
-            card.LevelTxt.text = $"<color=#4ADE80><b>★ MỚI — CẤP 1</b></color>  <color=#CBD5E1>({info.Tag})</color>";
+            card.LevelTxt.text = $"<color=#4ADE80><b>* NEW - LV 1</b></color>  <color=#CBD5E1>({info.Tag})</color>";
         else if (curLv < CursedPassiveSystem.MaxLevel)
-            card.LevelTxt.text = $"<color=#FACC15><b>▲ NÂNG CẤP LV.{curLv} → LV.{nextLv}</b></color>";
+            card.LevelTxt.text = $"<color=#FACC15><b>+ UPGRADE LV.{curLv} -> LV.{nextLv}</b></color>";
         else
-            card.LevelTxt.text = $"<color=#F472B6><b>★ ĐÃ TỐI ĐA (LV.{curLv})</b></color>";
+            card.LevelTxt.text = $"<color=#F472B6><b>* MAXED (LV.{curLv})</b></color>";
 
-        card.DescTxt.text = $"{info.Description}\n\n<color=#FDE68A><b>Nâng cấp:</b> {info.UpgradeHint}</color>";
+        card.DescTxt.text = $"{info.Description}\n\n<color=#FDE68A><b>Upgrade:</b> {info.UpgradeHint}</color>";
     }
 
     private void Update()
@@ -356,6 +356,7 @@ public class CursedSkillUI : MonoBehaviour
         var go = new GameObject("Text");
         go.transform.SetParent(parent, false);
         var tmp = go.AddComponent<TextMeshProUGUI>();
+        GameFontManager.Apply(tmp);
         tmp.text = content;
         tmp.color = color;
         tmp.alignment = align;

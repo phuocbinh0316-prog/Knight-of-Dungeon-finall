@@ -1,16 +1,26 @@
+using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// Vật phẩm Cuộn Sức Mạnh (Power Scroll) đặt trong màn chơi: đứng gần và nhấn [F] để mở bảng chọn 1 trong 3 nhánh.
+/// Vật phẩm Cuộn Sức Mạnh (Power Scroll) đặt trong màn chơi:
+/// - Trước khi nhặt: hiển thị cuộn Common Scroll tĩnh nhấp nhô nhẹ.
+/// - Khi đứng gần và nhấn [F]: kích hoạt chuỗi animation mở cuộn + phát sáng ma thuật trong 1.5s,
+///   sau đó mới mở bảng chọn 1 trong 3 nhánh thuộc tính!
 /// </summary>
 [RequireComponent(typeof(Collider2D))]
 public class PowerScrollPickup : MonoBehaviour
 {
+    private const float ActivateDuration = 1.5f;
+    private static Sprite[] cachedActivateFrames;
+
     private bool playerNear;
+    private bool isActivating;
     private GameObject promptObj;
     private Vector3 basePos;
     private Transform playerTransform;
+    private SpriteRenderer scrollSr;
 
     private void Start()
     {
@@ -20,20 +30,32 @@ public class PowerScrollPickup : MonoBehaviour
         var col = GetComponent<Collider2D>();
         col.isTrigger = true;
 
-        var sr = GetComponent<SpriteRenderer>();
-        if (sr == null)
+        scrollSr = GetComponent<SpriteRenderer>();
+        if (scrollSr == null)
         {
             var res = Resources.Load<Sprite>("Roguelite/power_scroll");
             if (res != null)
             {
-                sr = gameObject.AddComponent<SpriteRenderer>();
-                sr.sprite = res;
-                CombatVFX.ApplyVfxLayer(sr, 25, useWorldLayer: true);
+                scrollSr = gameObject.AddComponent<SpriteRenderer>();
+                scrollSr.sprite = res;
+                CombatVFX.ApplyVfxLayer(scrollSr, 25, useWorldLayer: true);
             }
             else
             {
                 BuildScrollSprite();
+                scrollSr = GetComponent<SpriteRenderer>();
             }
+        }
+
+        if (cachedActivateFrames == null)
+        {
+            var list = new List<Sprite>(20);
+            for (int i = 0; i < 20; i++)
+            {
+                var s = Resources.Load<Sprite>("Roguelite/ScrollCommon/scroll_activate_" + i);
+                if (s != null) list.Add(s);
+            }
+            cachedActivateFrames = list.ToArray();
         }
 
         var p = FindAnyObjectByType<Player>();
@@ -46,13 +68,14 @@ public class PowerScrollPickup : MonoBehaviour
         var bgObj = new GameObject("PromptBg");
         bgObj.transform.SetParent(promptObj.transform);
         bgObj.transform.localPosition = Vector3.zero;
-        bgObj.transform.localScale = new Vector3(1.22f, 0.90f, 1f);
+        bgObj.transform.localScale = new Vector3(0.56f, 0.72f, 1f);
         var bgSr = bgObj.AddComponent<SpriteRenderer>();
         bgSr.sprite = GetPromptBadge();
         CombatVFX.ApplyVfxLayer(bgSr, 111);
 
         var tmp = promptObj.AddComponent<TextMeshPro>();
-        tmp.text = "<color=#FBBF24><b>[F]</b></color> <color=#FFFFFF><b>POWER SCROLL</b></color>\n<size=78%><color=#FEF08A><b>(Chọn 1 nhánh sức mạnh)</b></color></size>";
+        GameFontManager.Apply(tmp);
+        tmp.text = "<color=#FBBF24><b>[F]</b></color> <color=#FFFFFF><b>POWER SCROLL</b></color>\n<size=78%><color=#FEF08A><b>(Choose 1 Power Path)</b></color></size>";
         tmp.fontSize = 3.8f;
         tmp.fontStyle = FontStyles.Bold;
         tmp.alignment = TextAlignmentOptions.Center;
@@ -123,6 +146,8 @@ public class PowerScrollPickup : MonoBehaviour
 
     private void Update()
     {
+        if (isActivating) return;
+
         transform.position = basePos + Vector3.up * (0.65f + Mathf.Sin(Time.time * 3f) * 0.14f);
 
         if (playerTransform == null)
@@ -150,13 +175,58 @@ public class PowerScrollPickup : MonoBehaviour
 
         if (playerNear && Input.GetKeyDown(KeyCode.F) && !ScrollUpgradeUI.IsOpen && !MutationSystem.IsPickerOpen)
         {
-            ScrollUpgradeUI.ShowScrollChoice("POWER SCROLL ACQUIRED!");
-            Destroy(gameObject);
+            StartCoroutine(PlayActivateAnimationThenOpenUI());
         }
+    }
+
+    private IEnumerator PlayActivateAnimationThenOpenUI()
+    {
+        isActivating = true;
+        if (promptObj != null) promptObj.SetActive(false);
+
+        Vector3 startPos = transform.position;
+        Vector3 liftPos = startPos + Vector3.up * 0.45f;
+        bool midBurstDone = false;
+
+        if (AudioManager.Instance != null) AudioManager.Instance.SFX_Attack();
+        CombatVFX.SpawnBurst(startPos, new Color(1f, 0.88f, 0.42f, 0.95f), 8, 1.2f, 3.6f, 0.16f, 0.35f, -1.2f);
+
+        float elapsed = 0f;
+        int totalFrames = (cachedActivateFrames != null) ? cachedActivateFrames.Length : 0;
+
+        while (elapsed < ActivateDuration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / ActivateDuration);
+
+            // Cuộn giấy bay nhẹ lên trong lúc mở ra và phát sáng kích hoạt
+            transform.position = Vector3.Lerp(startPos, liftPos, Mathf.SmoothStep(0f, 1f, t));
+
+            if (scrollSr != null && totalFrames > 0)
+            {
+                int frameIdx = Mathf.Min(totalFrames - 1, Mathf.FloorToInt(t * totalFrames));
+                scrollSr.sprite = cachedActivateFrames[frameIdx];
+            }
+
+            // Đúng lúc cuộn giấy mở bung và bắt đầu tan thành ánh sáng (~55% thời lượng)
+            if (!midBurstDone && t >= 0.55f)
+            {
+                midBurstDone = true;
+                CombatVFX.SpawnShockwave(transform.position, new Color(1f, 0.85f, 0.35f, 0.9f), 0.2f, 2.2f, 0.4f);
+                CombatVFX.SpawnBurst(transform.position, new Color(1f, 0.92f, 0.55f, 1f), 14, 1.8f, 5.2f, 0.18f, 0.45f, -1.5f);
+            }
+
+            yield return null;
+        }
+
+        // Sau đúng 1.5s chạy xong animation -> mở bảng chọn thuộc tính Power Scroll!
+        ScrollUpgradeUI.ShowScrollChoice("POWER SCROLL ACQUIRED!");
+        Destroy(gameObject);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
     {
+        if (isActivating) return;
         if (other.GetComponentInParent<Player>() != null)
         {
             playerNear = true;
@@ -166,6 +236,7 @@ public class PowerScrollPickup : MonoBehaviour
 
     private void OnTriggerStay2D(Collider2D other)
     {
+        if (isActivating) return;
         if (other.GetComponentInParent<Player>() != null)
         {
             playerNear = true;

@@ -68,7 +68,7 @@ public class DashRoll : MonoBehaviour
 
     private void Update()
     {
-        bool pressed = Input.GetKeyDown(KeyCode.K) || Input.GetKeyDown(KeyCode.LeftShift);
+        bool pressed = Input.GetKeyDown(KeyCode.LeftShift);
         if (pressed)
             TryTriggerDash();
 

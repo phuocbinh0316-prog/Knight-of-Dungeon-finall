@@ -35,6 +35,7 @@ public class EnemyTelegraph : MonoBehaviour
         indicatorObj.transform.localPosition = new Vector3(0f, telegraphOffset, 0f);
 
         tmp = indicatorObj.AddComponent<TextMeshPro>();
+        GameFontManager.Apply(tmp);
         tmp.text = "!";
         tmp.fontSize = 8.5f;
         tmp.fontStyle = FontStyles.Bold;

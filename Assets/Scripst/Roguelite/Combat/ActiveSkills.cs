@@ -49,31 +49,17 @@ public class ActiveSkills : MonoBehaviour
 
     private void Update()
     {
-        if (Time.timeScale <= 0f || player == null) return;
-
-        if (Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.U))
-        {
-            TryCastBomb();
-        }
-
-        if (Input.GetKeyDown(KeyCode.E))
-        {
-            TryCastWave();
-        }
+        // Đã bỏ skill Q / U / E theo yêu cầu người dùng (nhân vật Fire Knight dùng H/J/K/L)
     }
 
     public bool TryCastBomb()
     {
-        if (Time.timeScale <= 0f || player == null || Time.time < nextGrenadeTime) return false;
-        CastFireGrenade();
-        return true;
+        return false;
     }
 
     public bool TryCastWave()
     {
-        if (Time.timeScale <= 0f || player == null || Time.time < nextWaveTime) return false;
-        CastFrostBloodWave();
-        return true;
+        return false;
     }
 
     private Vector3 GetTorsoSpawnPosition(float dir, float forwardOffset = 0.75f)
@@ -119,6 +105,9 @@ public class ActiveSkills : MonoBehaviour
         float dir = player.IsFacingRight ? 1f : -1f;
         float dmg = player.GetBaseDamage() * grenadeDamageMult * MetaUpgrades.DamageMultiplier * ScrollUpgradeUI.TacticsSkillDamageMultiplier;
         Vector3 spawnPos = GetTorsoSpawnPosition(dir, 0.75f);
+
+        var fk = player.GetComponent<FireKnightController>();
+        if (fk != null) fk.PlaySpecialAttack();
 
         // Hiệu ứng bùng lửa khi phóng từ tay (fire_release)
         FireSkillVfxLibrary.SpawnOneShot(FireSkillVfxLibrary.ReleaseFrames, spawnPos, 20f, 0.95f, flipX: dir < 0f, sortingOrder: 64);

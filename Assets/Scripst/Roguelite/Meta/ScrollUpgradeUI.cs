@@ -94,26 +94,26 @@ public class ScrollUpgradeUI : MonoBehaviour
         titleText = CreateFittedText(panelRoot.transform, "POWER SCROLL FOUND!", 22, 34, new Color(1f, 0.88f, 0.3f), TextAlignmentOptions.Center);
         SetCenterBox(titleText.rectTransform, new Vector2(0, 210), new Vector2(920, 48));
 
-        var sub = CreateFittedText(panelRoot.transform, "Chọn 1 nhánh sức mạnh  —  Click chuột hoặc nhấn phím [1]  [2]  [3]", 13, 17, new Color(0.78f, 0.82f, 0.92f), TextAlignmentOptions.Center);
+        var sub = CreateFittedText(panelRoot.transform, "Choose 1 Power Path - Click or Press [1] [2] [3]", 13, 17, new Color(0.78f, 0.82f, 0.92f), TextAlignmentOptions.Center);
         SetCenterBox(sub.rectTransform, new Vector2(0, 170), new Vector2(920, 28));
 
-        // 3 Thẻ phong cách Dead Cells (Ảnh 2): 3 dải màu gọn gàng, căn trái chuẩn chỉnh, có RectMask2D chống tràn chữ!
+        // 3 Upgrade cards matching Fire Knight (J combo, K heavy, L special burn, U defend, Dash LeftShift, Flask R)
         brutalityStatTxt = CreateDeadCellsCard(panelRoot.transform, new Vector2(-315, -18),
             new Color(0.88f, 0.22f, 0.28f), "1", "BRUTALITY",
-            "Cấp 0 -> 1\n+25% Sát thương Cận chiến",
-            "• Tăng mạnh sát thương đánh thường & đòn Chí mạng.\n• Lý tưởng cho lối chơi áp sát chém Combo 3 đòn & Backstab.",
+            "Lv 0 -> 1\n+25% Melee Damage",
+            "- Boosts slashes [J], heavy [K], special [L] & Air Attacks.\n- Increases Critical Hit & Backstab damage.",
             () => Pick(ScrollStatType.Brutality));
 
         tacticsStatTxt = CreateDeadCellsCard(panelRoot.transform, new Vector2(0, -18),
             new Color(0.62f, 0.32f, 0.95f), "2", "TACTICS",
-            "Cấp 0 -> 1\n-18% Hồi chiêu Skill & Dash",
-            "• Giảm thời gian hồi chiêu Bomb [Q], Wave [E], Parry & Dash.\n• Tăng +25% sát thương toàn bộ kỹ năng chủ động.",
+            "Lv 0 -> 1\n-18% Dash CD & +25% Cursed Skill DMG",
+            "- Reduces Dash [LeftShift] cooldown for higher mobility.\n- Increases all Cursed Chest Passive Skill damage by +25%.",
             () => Pick(ScrollStatType.Tactics));
 
         survivalStatTxt = CreateDeadCellsCard(panelRoot.transform, new Vector2(315, -18),
             new Color(0.22f, 0.78f, 0.45f), "3", "SURVIVAL",
-            "Cấp 0 -> 1\n+2 Máu Tối Đa & +1 Bình Máu",
-            "• Tăng +2 Max HP và nạp thêm +1 lượt Bình Máu [H].\n• Hồi phục lập tức 100% máu hiện tại ngay khi chọn.",
+            "Lv 0 -> 1\n+10 Max HP & +1 Health Flask",
+            "- Grants +10 Max HP and restores +1 Flask [R] charge.\n- Immediately heals 100% of your HP on selection.",
             () => Pick(ScrollStatType.Survival));
 
         panelRoot.SetActive(false);
@@ -181,7 +181,7 @@ public class ScrollUpgradeUI : MonoBehaviour
 
         // --- DẢI 4: FOOTER NÚT CHỌN (42px đáy) ---
         var footerBand = CreateBand(card.transform, "FooterBand", 248f, 42f, new Color(accent.r * 0.22f, accent.g * 0.22f, accent.b * 0.28f, 1f));
-        var footTxt = CreateFittedText(footerBand.transform, $"NHẤN [{keyTag}] HOẶC CLICK ĐỂ CHỌN", 11, 13.5f, Color.Lerp(accent, Color.white, 0.45f), TextAlignmentOptions.Center);
+        var footTxt = CreateFittedText(footerBand.transform, $"PRESS [{keyTag}] OR CLICK TO SELECT", 11, 13.5f, Color.Lerp(accent, Color.white, 0.45f), TextAlignmentOptions.Center);
         StretchFill(footTxt.rectTransform, 10, 10, 4, 4);
 
         return statTxt;
@@ -207,6 +207,7 @@ public class ScrollUpgradeUI : MonoBehaviour
         var go = new GameObject("Txt");
         go.transform.SetParent(parent, false);
         var tmp = go.AddComponent<TextMeshProUGUI>();
+        GameFontManager.Apply(tmp);
         tmp.text = content;
         tmp.fontStyle = FontStyles.Bold;
         tmp.color = color;
@@ -247,11 +248,11 @@ public class ScrollUpgradeUI : MonoBehaviour
 
         if (titleText != null) titleText.text = title;
         if (brutalityStatTxt != null)
-            brutalityStatTxt.text = $"Cấp {BrutalityLevel} -> {BrutalityLevel + 1}\n+25% Sát thương Cận chiến (Tổng: x{BrutalityDamageMultiplier + 0.25f:0.00})";
+            brutalityStatTxt.text = $"Lv {BrutalityLevel} -> {BrutalityLevel + 1}\n+25% Melee Damage (Total: x{BrutalityDamageMultiplier + 0.25f:0.00})";
         if (tacticsStatTxt != null)
-            tacticsStatTxt.text = $"Cấp {TacticsLevel} -> {TacticsLevel + 1}\n-18% Hồi chiêu Skill & +25% Sát thương Skill";
+            tacticsStatTxt.text = $"Lv {TacticsLevel} -> {TacticsLevel + 1}\n-18% Dash CD & +25% Cursed Skill DMG";
         if (survivalStatTxt != null)
-            survivalStatTxt.text = $"Cấp {SurvivalLevel} -> {SurvivalLevel + 1}\n+2 Máu Tối Đa, +1 Bình Máu & Hồi 100% HP";
+            survivalStatTxt.text = $"Lv {SurvivalLevel} -> {SurvivalLevel + 1}\n+10 Max HP, +1 Flask [R] & 100% Heal";
 
         panelRoot.SetActive(true);
     }
@@ -289,7 +290,7 @@ public class ScrollUpgradeUI : MonoBehaviour
                 label = "SURVIVAL +1!";
                 if (player != null)
                 {
-                    player.IncreaseMaxHealth(2f, fullHeal: true);
+                    player.IncreaseMaxHealth(10f, fullHeal: true);
                     var flask = player.GetComponent<RallyAndFlask>();
                     if (flask != null) flask.AddFlaskCharge(1, increaseMax: true);
                 }
