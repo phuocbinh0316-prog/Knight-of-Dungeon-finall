@@ -15,7 +15,8 @@ public class DashRoll : MonoBehaviour
     [SerializeField] private float dashSpeed = 20f;
     [SerializeField] private float dashDuration = 0.22f;
     [SerializeField] private float invulnerableDuration = 0.28f;
-    [SerializeField] private float cooldown = 0.6f;
+    [SerializeField] private float cooldown = 0.35f;
+    [SerializeField] private float dashStaminaCost = 34f;
     [Range(0.2f, 1f)] [SerializeField] private float ghostAlpha = 0.5f;
     [SerializeField] private float afterimageInterval = 0.035f;
     [SerializeField] private Color afterimageColor = new Color(0.45f, 0.85f, 1f, 0.58f);
@@ -33,6 +34,7 @@ public class DashRoll : MonoBehaviour
     }
 
     private Rigidbody2D rb;
+    private Player playerOwner;
     private SpriteRenderer[] sprites;
     private SpriteRenderer primarySprite;
     private Collider2D[] playerColliders;
@@ -45,6 +47,7 @@ public class DashRoll : MonoBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        playerOwner = GetComponent<Player>();
         sprites = GetComponentsInChildren<SpriteRenderer>();
         primarySprite = GetComponent<SpriteRenderer>() ?? (sprites.Length > 0 ? sprites[0] : null);
         playerColliders = GetComponentsInChildren<Collider2D>();
@@ -54,6 +57,11 @@ public class DashRoll : MonoBehaviour
     public bool TryTriggerDash()
     {
         if (IsDashing || Time.time < nextDashTime || Time.timeScale <= 0f) return false;
+        if (playerOwner != null && !playerOwner.TryConsumeStamina(dashStaminaCost))
+        {
+            ProCombatHUD.FlashStaminaDepleted();
+            return false;
+        }
         StartCoroutine(DashRoutine());
         return true;
     }

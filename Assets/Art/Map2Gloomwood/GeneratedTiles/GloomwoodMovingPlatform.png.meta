@@ -1,0 +1,975 @@
+fileFormatVersion: 2
+guid: 6a8353a8ba144784bb7151f768325b9f
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -4258677160085404316
+    second: GloomwoodMovingPlatform_0
+  - first:
+      213: -6244034096271529458
+    second: GloomwoodMovingPlatform_1
+  - first:
+      213: -141161658330631681
+    second: GloomwoodMovingPlatform_2
+  - first:
+      213: -3865476094317260085
+    second: GloomwoodMovingPlatform_3
+  - first:
+      213: -7607003011889771401
+    second: GloomwoodMovingPlatform_4
+  - first:
+      213: -6672501385972052649
+    second: GloomwoodMovingPlatform_5
+  - first:
+      213: 1363415104768657032
+    second: GloomwoodMovingPlatform_6
+  - first:
+      213: -3973230013734546611
+    second: GloomwoodMovingPlatform_7
+  - first:
+      213: -1319717911462700039
+    second: GloomwoodMovingPlatform_8
+  - first:
+      213: 2436950557294267161
+    second: GloomwoodMovingPlatform_9
+  - first:
+      213: -4796302075237930478
+    second: GloomwoodMovingPlatform_10
+  - first:
+      213: 4591604411856412763
+    second: GloomwoodMovingPlatform_11
+  - first:
+      213: -1728737738529824754
+    second: GloomwoodMovingPlatform_12
+  - first:
+      213: 3148068538858192725
+    second: GloomwoodMovingPlatform_13
+  - first:
+      213: 7040935785793927546
+    second: GloomwoodMovingPlatform_14
+  - first:
+      213: -6898315831290414578
+    second: GloomwoodMovingPlatform_15
+  - first:
+      213: -6173332531669336949
+    second: GloomwoodMovingPlatform_16
+  - first:
+      213: 7610249361539765843
+    second: GloomwoodMovingPlatform_17
+  - first:
+      213: -6358170304971294501
+    second: GloomwoodMovingPlatform_18
+  - first:
+      213: 9133746567241182375
+    second: GloomwoodMovingPlatform_19
+  - first:
+      213: 3520394382695749367
+    second: GloomwoodMovingPlatform_20
+  - first:
+      213: 1575639374945753042
+    second: GloomwoodMovingPlatform_21
+  - first:
+      213: -3219421787283621237
+    second: GloomwoodMovingPlatform_22
+  - first:
+      213: 7446927990454683715
+    second: GloomwoodMovingPlatform_23
+  - first:
+      213: 985690995587471588
+    second: GloomwoodMovingPlatform_24
+  - first:
+      213: 35000149907214493
+    second: GloomwoodMovingPlatform_25
+  - first:
+      213: -3015307296958950417
+    second: GloomwoodMovingPlatform_26
+  - first:
+      213: 2002020329531687792
+    second: GloomwoodMovingPlatform_27
+  - first:
+      213: -7077780502094623353
+    second: GloomwoodMovingPlatform_28
+  - first:
+      213: 7942258071227909692
+    second: GloomwoodMovingPlatform_29
+  - first:
+      213: 5718835974758903339
+    second: GloomwoodMovingPlatform_30
+  - first:
+      213: -4785662980808483637
+    second: GloomwoodMovingPlatform_31
+  - first:
+      213: 5813227810790312465
+    second: GloomwoodMovingPlatform_32
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 256
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_0
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 251
+        width: 10
+        height: 5
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4654a04bfa326e4c0800000000000000
+      internalID: -4258677160085404316
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_1
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 247
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0aee4e521cb859a0800000000000000
+      internalID: -6244034096271529458
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_2
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 235
+        width: 11
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff13c4b383e7a0ef0800000000000000
+      internalID: -141161658330631681
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_3
+      rect:
+        serializedVersion: 2
+        x: 73
+        y: 218
+        width: 98
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc2947ee8f11b5ac0800000000000000
+      internalID: -3865476094317260085
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_4
+      rect:
+        serializedVersion: 2
+        x: 188
+        y: 221
+        width: 56
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77ccbf6701f7e6690800000000000000
+      internalID: -7607003011889771401
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_5
+      rect:
+        serializedVersion: 2
+        x: 235
+        y: 236
+        width: 42
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 75d85d587538663a0800000000000000
+      internalID: -6672501385972052649
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_6
+      rect:
+        serializedVersion: 2
+        x: 268
+        y: 221
+        width: 56
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 886432960d2dbe210800000000000000
+      internalID: 1363415104768657032
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_7
+      rect:
+        serializedVersion: 2
+        x: 341
+        y: 218
+        width: 98
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d439e648a504cd8c0800000000000000
+      internalID: -3973230013734546611
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_8
+      rect:
+        serializedVersion: 2
+        x: 441
+        y: 235
+        width: 11
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9fb9b8b3d8b6fade0800000000000000
+      internalID: -1319717911462700039
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_9
+      rect:
+        serializedVersion: 2
+        x: 462
+        y: 247
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 91b07bece99c1d120800000000000000
+      internalID: 2436950557294267161
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_10
+      rect:
+        serializedVersion: 2
+        x: 472
+        y: 251
+        width: 10
+        height: 5
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 21a69f9acac107db0800000000000000
+      internalID: -4796302075237930478
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_11
+      rect:
+        serializedVersion: 2
+        x: 542
+        y: 251
+        width: 10
+        height: 5
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5061dd92e7a8bf30800000000000000
+      internalID: 4591604411856412763
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_12
+      rect:
+        serializedVersion: 2
+        x: 553
+        y: 247
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e002e11af2a4208e0800000000000000
+      internalID: -1728737738529824754
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_13
+      rect:
+        serializedVersion: 2
+        x: 572
+        y: 235
+        width: 11
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 55fb93b28af20bb20800000000000000
+      internalID: 3148068538858192725
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_14
+      rect:
+        serializedVersion: 2
+        x: 585
+        y: 218
+        width: 98
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a79359eeacd66b160800000000000000
+      internalID: 7040935785793927546
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_15
+      rect:
+        serializedVersion: 2
+        x: 700
+        y: 221
+        width: 56
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0a3b7fdc424440a0800000000000000
+      internalID: -6898315831290414578
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_16
+      rect:
+        serializedVersion: 2
+        x: 747
+        y: 236
+        width: 21
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8c7c7925cae35aa0800000000000000
+      internalID: -6173332531669336949
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_17
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 222
+        width: 56
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 35698b639790d9960800000000000000
+      internalID: 7610249361539765843
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_18
+      rect:
+        serializedVersion: 2
+        x: 57
+        y: 223
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd8bfbe6bcd33c7a0800000000000000
+      internalID: -6358170304971294501
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_19
+      rect:
+        serializedVersion: 2
+        x: 168
+        y: 223
+        width: 31
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7acaad83c1691ce70800000000000000
+      internalID: 9133746567241182375
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_20
+      rect:
+        serializedVersion: 2
+        x: 208
+        y: 224
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f65cd90a04fad030800000000000000
+      internalID: 3520394382695749367
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_21
+      rect:
+        serializedVersion: 2
+        x: 243
+        y: 221
+        width: 11
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d792c5d9abcdd510800000000000000
+      internalID: 1575639374945753042
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_22
+      rect:
+        serializedVersion: 2
+        x: 258
+        y: 221
+        width: 11
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8a7ec211f05253d0800000000000000
+      internalID: -3219421787283621237
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_23
+      rect:
+        serializedVersion: 2
+        x: 295
+        y: 224
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34807f24d8dc85760800000000000000
+      internalID: 7446927990454683715
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_24
+      rect:
+        serializedVersion: 2
+        x: 313
+        y: 223
+        width: 31
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e8da42fcb0edad00800000000000000
+      internalID: 985690995587471588
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_25
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 223
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d901e4e63785c7000800000000000000
+      internalID: 35000149907214493
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_26
+      rect:
+        serializedVersion: 2
+        x: 452
+        y: 222
+        width: 56
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe35e1c3df97726d0800000000000000
+      internalID: -3015307296958950417
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_27
+      rect:
+        serializedVersion: 2
+        x: 516
+        y: 222
+        width: 56
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 073c8dee1ea98cb10800000000000000
+      internalID: 2002020329531687792
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_28
+      rect:
+        serializedVersion: 2
+        x: 569
+        y: 223
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 78dc67e022ca6cd90800000000000000
+      internalID: -7077780502094623353
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_29
+      rect:
+        serializedVersion: 2
+        x: 680
+        y: 223
+        width: 31
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c36c40ac2a1983e60800000000000000
+      internalID: 7942258071227909692
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_30
+      rect:
+        serializedVersion: 2
+        x: 720
+        y: 224
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b2eaa34f4036d5f40800000000000000
+      internalID: 5718835974758903339
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_31
+      rect:
+        serializedVersion: 2
+        x: 755
+        y: 221
+        width: 11
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bcc5c2edfd8e59db0800000000000000
+      internalID: -4785662980808483637
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GloomwoodMovingPlatform_32
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 768
+        height: 219
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11a0494e4ebbca050800000000000000
+      internalID: 5813227810790312465
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      GloomwoodMovingPlatform_0: -4258677160085404316
+      GloomwoodMovingPlatform_1: -6244034096271529458
+      GloomwoodMovingPlatform_10: -4796302075237930478
+      GloomwoodMovingPlatform_11: 4591604411856412763
+      GloomwoodMovingPlatform_12: -1728737738529824754
+      GloomwoodMovingPlatform_13: 3148068538858192725
+      GloomwoodMovingPlatform_14: 7040935785793927546
+      GloomwoodMovingPlatform_15: -6898315831290414578
+      GloomwoodMovingPlatform_16: -6173332531669336949
+      GloomwoodMovingPlatform_17: 7610249361539765843
+      GloomwoodMovingPlatform_18: -6358170304971294501
+      GloomwoodMovingPlatform_19: 9133746567241182375
+      GloomwoodMovingPlatform_2: -141161658330631681
+      GloomwoodMovingPlatform_20: 3520394382695749367
+      GloomwoodMovingPlatform_21: 1575639374945753042
+      GloomwoodMovingPlatform_22: -3219421787283621237
+      GloomwoodMovingPlatform_23: 7446927990454683715
+      GloomwoodMovingPlatform_24: 985690995587471588
+      GloomwoodMovingPlatform_25: 35000149907214493
+      GloomwoodMovingPlatform_26: -3015307296958950417
+      GloomwoodMovingPlatform_27: 2002020329531687792
+      GloomwoodMovingPlatform_28: -7077780502094623353
+      GloomwoodMovingPlatform_29: 7942258071227909692
+      GloomwoodMovingPlatform_3: -3865476094317260085
+      GloomwoodMovingPlatform_30: 5718835974758903339
+      GloomwoodMovingPlatform_31: -4785662980808483637
+      GloomwoodMovingPlatform_32: 5813227810790312465
+      GloomwoodMovingPlatform_4: -7607003011889771401
+      GloomwoodMovingPlatform_5: -6672501385972052649
+      GloomwoodMovingPlatform_6: 1363415104768657032
+      GloomwoodMovingPlatform_7: -3973230013734546611
+      GloomwoodMovingPlatform_8: -1319717911462700039
+      GloomwoodMovingPlatform_9: 2436950557294267161
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

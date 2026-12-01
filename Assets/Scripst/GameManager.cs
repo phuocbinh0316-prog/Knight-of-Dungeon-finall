@@ -105,6 +105,7 @@ public class GameManager : MonoBehaviour
         KillStreakManager.Get().ResetStats();
         MutationSystem.ResetRun();
         CurseSystem.ResetCurse();
+        CheckpointManager.Clear();
         RunManager.Get().ResetRun();
         SceneTransition.Load("MainMenu");
     }
@@ -116,6 +117,7 @@ public class GameManager : MonoBehaviour
         UpdateScore();
         //ko nhận inputs
         Time.timeScale = 1;
+        CheckpointManager.Clear();
         gameWinUi.SetActive(false);
         if (SceneManager.GetActiveScene().name == "Run")
         {

@@ -38,6 +38,15 @@ public static class RogueliteSceneEnricher
         var usedPositions = new List<Vector3> { player.transform.position, merchantPos };
         AddKeyPositionsToExclusion(usedPositions);
 
+        // 2.5. Đặt Tượng Thiên Thần Đá Checkpoint ở GIỮA MAP 1 (không sửa file .unity)
+        if (mapTier == 1 && sceneName.ToLowerInvariant().Contains("1"))
+        {
+            if (TryEnsureMidMapCheckpoint(player, randomSpots, out Vector3 cpPos))
+            {
+                usedPositions.Add(cpPos);
+            }
+        }
+
         // 3. Rải ngẫu nhiên Power Scrolls
         int existingScrolls = Object.FindObjectsByType<PowerScrollPickup>(FindObjectsSortMode.None).Length;
         for (int i = existingScrolls; i < targetScrolls; i++)
@@ -113,6 +122,86 @@ public static class RogueliteSceneEnricher
         col.size = new Vector2(2.2f, 2.2f);
         go.AddComponent<InRunMerchant>();
         return chosen;
+    }
+
+    private static bool TryEnsureMidMapCheckpoint(Player player, List<Vector3> groundSpots, out Vector3 chosenPos)
+    {
+        var existing = Object.FindAnyObjectByType<CheckpointStatue>();
+        if (existing != null)
+        {
+            chosenPos = existing.transform.position;
+            return true;
+        }
+
+        // Đo chiều dài ngang thực tế của Map 1 (từ điểm đầu đến điểm cuối map)
+        float minX = player.transform.position.x;
+        float maxX = minX + 40f;
+        float minY = player.transform.position.y - 6f;
+        float maxY = player.transform.position.y + 12f;
+
+        var allCols = Object.FindObjectsByType<Collider2D>(FindObjectsSortMode.None);
+        foreach (var c in allCols)
+        {
+            if (c == null || c.isTrigger || !c.enabled || IsIgnoredCollider(c)) continue;
+            Bounds b = c.bounds;
+            if (b.size.x < 1f && b.size.y < 0.2f) continue;
+            minX = Mathf.Min(minX, b.min.x);
+            maxX = Mathf.Max(maxX, b.max.x);
+            minY = Mathf.Min(minY, b.min.y);
+            maxY = Mathf.Max(maxY, b.max.y);
+        }
+
+        float midX = (minX + maxX) * 0.5f;
+        bool found = false;
+        chosenPos = Vector3.zero;
+        float bestDistX = float.MaxValue;
+
+        // Ưu tiên 1: Chọn điểm mặt sàn phẳng hợp lệ gần midX nhất trong danh sách groundSpots
+        if (groundSpots != null)
+        {
+            for (int i = 0; i < groundSpots.Count; i++)
+            {
+                Vector3 s = groundSpots[i];
+                float dx = Mathf.Abs(s.x - midX);
+                if (dx < bestDistX)
+                {
+                    bestDistX = dx;
+                    chosenPos = s;
+                    found = true;
+                }
+            }
+        }
+
+        // Ưu tiên 2: Quét trực tiếp quanh midX (±30m) ở nhiều độ cao để tìm mặt sàn gần tâm map hơn nữa
+        float[] probeHeights = { maxY + 1.5f, Mathf.Lerp(minY, maxY, 0.55f) + 1.5f, player.transform.position.y + 3.5f, 2f };
+        for (float offset = 0f; offset <= 30f; offset += 2.0f)
+        {
+            float[] xs = offset == 0f ? new[] { midX } : new[] { midX + offset, midX - offset };
+            foreach (float x in xs)
+            {
+                float dx = Mathf.Abs(x - midX);
+                if (found && dx >= bestDistX) continue;
+                foreach (float py in probeHeights)
+                {
+                    if (TryFindSafeGroundAt(new Vector3(x, py, 0f), out Vector3 gp, requireWideLedge: true))
+                    {
+                        bestDistX = dx;
+                        chosenPos = gp;
+                        found = true;
+                        break;
+                    }
+                }
+            }
+            if (found && bestDistX <= 3.0f) break;
+        }
+
+        if (!found) return false;
+
+        var go = new GameObject("Checkpoint_AngelStatue");
+        go.layer = 2;
+        go.transform.position = chosenPos;
+        go.AddComponent<CheckpointStatue>();
+        return true;
     }
 
     private static List<Vector3> CollectShuffledGroundSpots(Player player, Vector3 merchantPos)

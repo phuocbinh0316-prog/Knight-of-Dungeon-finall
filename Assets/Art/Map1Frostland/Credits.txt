@@ -1,0 +1,7 @@
+Frostland parallax background by Frostwindz, https://frostwindz.itch.io/hand-painted-parallax
+Layers resized and composed for Map 1. Used under the Frostwindz Asset License Agreement.
+
+Starter Tiles - Platformer by SciGho, https://ninjikin.itch.io/starter-tiles
+CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Ice tiles adapted to the existing platform contours.
+East Citadel masonry, banners and sconces adapt the Dark Castle tiles from the same SciGho pack.

@@ -21,16 +21,30 @@ public class ProCombatHUD : MonoBehaviour
     private RallyAndFlask rallyFlask;
     private ActiveSkills skills;
 
-    // HP & Rally
+    // Horror Vitals HUD (Tách riêng khỏi thanh Skill — giống Ảnh 2: Skull + HP + Stamina + Coin)
     private Image hpFill;
     private Image rallyFill;
     private TextMeshProUGUI hpLabel;
+    private Image staminaFill;
+    private TextMeshProUGUI coinCountTxt;
+    private float displayedHpRatio = 1f;
+    private float displayedStaminaRatio = 1f;
+    private float staminaFlashUntil = 0f;
+
+    // Flask (trên thanh Skill tách biệt)
     private TextMeshProUGUI flaskLabel;
     private Image flaskBg;
 
+    public static void FlashStaminaDepleted()
+    {
+        if (instance != null) instance.staminaFlashUntil = Time.unscaledTime + 0.32f;
+    }
+
     // 4 Ability Slots
+    private Image dashIconImg, parryIconImg, qIconImg, eIconImg;
     private Image dashCdMask, parryCdMask, qCdMask, eCdMask;
     private TextMeshProUGUI dashCdTxt, parryCdTxt, qCdTxt, eCdTxt;
+    private TextMeshProUGUI dashKeyTxt, parryKeyTxt, qKeyTxt, eKeyTxt;
 
     // Top-left Stats, Gold, Streak & Mutations
     private TextMeshProUGUI scrollStatsTxt;
@@ -115,108 +129,268 @@ public class ProCombatHUD : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
         gameObject.AddComponent<GraphicRaycaster>();
 
+        BuildHorrorVitalsHUD();
         BuildBottomLeftCombatBar();
         BuildTopLeftStats();
         BuildBossBar();
         BuildRunSummaryBanner();
     }
 
-    private void BuildBottomLeftCombatBar()
+    /// <summary>
+    /// Khung Máu + Stamina + Coin phong cách Horror (tách biệt hoàn toàn khỏi thanh Skill, thiết kế theo Ảnh 2 từ FreeHorrorUi).
+    /// </summary>
+    private void BuildHorrorVitalsHUD()
     {
-        // Lùi phải nhẹ & đẩy LÊN TRÊN (y = 64) để hiển thị rõ 100% thanh máu + cả 4 ô kỹ năng & phím tắt
-        var root = CreatePanel(transform, "BottomLeftHUD", new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0),
-            new Vector2(128, 64), new Vector2(400, 104), new Color(0.06f, 0.05f, 0.12f, 0.84f));
-        AddOutline(root, new Color(0.35f, 0.28f, 0.58f, 0.92f));
+        Sprite frameSprite = Resources.Load<Sprite>("HorrorUI/horror_frame_9slice");
+        Sprite skullSprite = Resources.Load<Sprite>("HorrorUI/horror_skull");
+        Sprite coinSprite  = Resources.Load<Sprite>("HorrorUI/horror_coin");
+        Sprite barSprite   = Resources.Load<Sprite>("HorrorUI/horror_bar_fill");
 
-        // 1. Thanh HP + Rally Cam
-        var barBg = CreatePanel(root.transform, "HpBarBg", new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1),
-            new Vector2(10, -10), new Vector2(266, 24), new Color(0.12f, 0.08f, 0.14f, 0.96f));
-        AddOutline(barBg, new Color(0.02f, 0.02f, 0.04f, 1f));
+        var root = new GameObject("HorrorVitalsHUD");
+        root.transform.SetParent(transform, false);
+        var rootRt = root.AddComponent<RectTransform>();
+        rootRt.anchorMin = new Vector2(0, 1);
+        rootRt.anchorMax = new Vector2(0, 1);
+        rootRt.pivot = new Vector2(0, 1);
+        rootRt.anchoredPosition = new Vector2(20, -18);
+        rootRt.sizeDelta = new Vector2(316, 92);
 
-        rallyFill = CreateBarImage(barBg.transform, "RallyFill", new Color(1f, 0.58f, 0.1f, 0.95f));
-        hpFill = CreateBarImage(barBg.transform, "HpFill", new Color(0.88f, 0.18f, 0.24f, 1f));
-        hpLabel = CreateText(barBg.transform, "HP 3 / 3", 13, Color.white, Vector2.zero, new Vector2(256, 22), TextAlignmentOptions.Center);
+        // 1. Ô chân dung Đầu Lâu mắt đỏ bên trái (88x88)
+        var portraitBox = CreateHorrorBox(root.transform, "SkullPortraitBox", new Vector2(0, 0), new Vector2(88, 88), frameSprite);
+        var skullGo = new GameObject("SkullIcon");
+        skullGo.transform.SetParent(portraitBox.transform, false);
+        var skullImg = skullGo.AddComponent<Image>();
+        skullImg.sprite = skullSprite;
+        skullImg.preserveAspect = true;
+        skullImg.raycastTarget = false;
+        var srt = skullImg.rectTransform;
+        srt.anchorMin = new Vector2(0.5f, 0.5f);
+        srt.anchorMax = new Vector2(0.5f, 0.5f);
+        srt.anchoredPosition = Vector2.zero;
+        srt.sizeDelta = new Vector2(62, 64);
 
-        // 2. Nút Bình Máu [H] (Click được!)
-        var flaskGo = CreatePanel(root.transform, "FlaskBox", new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1),
-            new Vector2(284, -9), new Vector2(106, 26), new Color(0.08f, 0.34f, 0.2f, 0.94f));
-        flaskBg = flaskGo.GetComponent<Image>();
-        AddOutline(flaskGo, new Color(0.25f, 0.92f, 0.48f, 0.92f));
-        var flaskBtn = flaskGo.AddComponent<Button>();
-        flaskBtn.onClick.AddListener(() => { if (rallyFlask != null) rallyFlask.TryUseFlask(); });
-        flaskLabel = CreateText(flaskGo.transform, "[H] FLASK 2/2", 12, new Color(0.75f, 1f, 0.82f), Vector2.zero, new Vector2(102, 22), TextAlignmentOptions.Center);
+        // 2. Thanh MÁU (HP) — trên cùng bên phải (228x28)
+        var hpBox = CreateHorrorBox(root.transform, "HorrorHpBox", new Vector2(84, 0), new Vector2(228, 28), frameSprite);
+        rallyFill = CreateHorrorBarImage(hpBox.transform, "RallyFill", barSprite, new Color(0.95f, 0.48f, 0.12f, 0.92f));
+        hpFill    = CreateHorrorBarImage(hpBox.transform, "HpFill",    barSprite, new Color(0.68f, 0.06f, 0.08f, 1f));
+        hpLabel   = CreateText(hpBox.transform, "40 / 40", 12f, new Color(1f, 0.94f, 0.92f, 0.95f), Vector2.zero, new Vector2(210, 20), TextAlignmentOptions.Center);
 
-        // 3. 4 Ô Kỹ năng (Dash, Parry, Q Bomb, E Wave — hỗ trợ cả BẤM PHÍM lẫn CLICK CHUỘT!)
-        CreateSkillSlot(root.transform, new Vector2(10, 10), "SHIFT/K", "DASH", new Color(0.16f, 0.48f, 0.62f),
-            () => { if (dash != null) dash.TryTriggerDash(); }, out dashCdMask, out dashCdTxt);
-        CreateSkillSlot(root.transform, new Vector2(107, 10), "L / RMB", "PARRY", new Color(0.24f, 0.42f, 0.78f),
-            () => { if (parry != null) parry.TryTriggerParry(); }, out parryCdMask, out parryCdTxt);
-        CreateSkillSlot(root.transform, new Vector2(204, 10), "[Q] / [U]", "BOMB", new Color(0.76f, 0.32f, 0.12f),
-            () => { if (skills != null) skills.TryCastBomb(); }, out qCdMask, out qCdTxt);
-        CreateSkillSlot(root.transform, new Vector2(301, 10), "[E]", "WAVE", new Color(0.18f, 0.56f, 0.72f),
-            () => { if (skills != null) skills.TryCastWave(); }, out eCdMask, out eCdTxt);
+        // 3. Thanh STAMINA (dùng để Dash) — ở giữa bên phải (228x26)
+        var stamBox = CreateHorrorBox(root.transform, "HorrorStaminaBox", new Vector2(84, -24), new Vector2(228, 26), frameSprite);
+        staminaFill = CreateHorrorBarImage(stamBox.transform, "StaminaFill", barSprite, new Color(0.42f, 0.56f, 0.62f, 1f));
+
+        // 4. Ô COIN nhặt được — dưới cùng bên phải, ngắn giật cấp đúng kiểu Ảnh 2 (164x42)
+        var coinBox = CreateHorrorBox(root.transform, "HorrorCoinBox", new Vector2(84, -46), new Vector2(164, 42), frameSprite);
+        var coinIcoGo = new GameObject("CoinIcon");
+        coinIcoGo.transform.SetParent(coinBox.transform, false);
+        var coinImg = coinIcoGo.AddComponent<Image>();
+        coinImg.sprite = coinSprite;
+        coinImg.preserveAspect = true;
+        coinImg.raycastTarget = false;
+        var crt = coinImg.rectTransform;
+        crt.anchorMin = new Vector2(0, 0.5f);
+        crt.anchorMax = new Vector2(0, 0.5f);
+        crt.pivot = new Vector2(0, 0.5f);
+        crt.anchoredPosition = new Vector2(10, 0);
+        crt.sizeDelta = new Vector2(20, 24);
+
+        coinCountTxt = CreateText(coinBox.transform, "0", 19f, Color.white, Vector2.zero, new Vector2(118, 30), TextAlignmentOptions.MidlineLeft);
+        var txRt = coinCountTxt.rectTransform;
+        txRt.anchorMin = new Vector2(0, 0.5f);
+        txRt.anchorMax = new Vector2(0, 0.5f);
+        txRt.pivot = new Vector2(0, 0.5f);
+        txRt.anchoredPosition = new Vector2(36, 0);
+        coinCountTxt.fontStyle = FontStyles.Bold;
     }
 
-    private void CreateSkillSlot(Transform parent, Vector2 pos, string keyHint, string skillName, Color accent, Action onClick, out Image cdMask, out TextMeshProUGUI cdTxt)
+    private GameObject CreateHorrorBox(Transform parent, string name, Vector2 pos, Vector2 size, Sprite frameSprite)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        var img = go.AddComponent<Image>();
+        if (frameSprite != null)
+        {
+            img.sprite = frameSprite;
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 0.5f;
+            img.color = Color.white;
+        }
+        else
+        {
+            img.color = new Color(0.08f, 0.03f, 0.03f, 0.96f);
+            AddOutline(go, new Color(0.35f, 0.16f, 0.12f, 1f));
+        }
+        var rt = img.rectTransform;
+        rt.anchorMin = new Vector2(0, 1);
+        rt.anchorMax = new Vector2(0, 1);
+        rt.pivot = new Vector2(0, 1);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = size;
+        return go;
+    }
+
+    private Image CreateHorrorBarImage(Transform parent, string name, Sprite barSprite, Color color)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        var img = go.AddComponent<Image>();
+        img.sprite = barSprite != null ? barSprite : CombatVFX.GetPixelSprite();
+        img.color = color;
+        img.type = Image.Type.Filled;
+        img.fillMethod = Image.FillMethod.Horizontal;
+        img.fillOrigin = (int)Image.OriginHorizontal.Left;
+        img.fillAmount = 1f;
+        img.raycastTarget = false;
+        var rt = img.rectTransform;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = new Vector2(6, 5);
+        rt.offsetMax = new Vector2(-6, -5);
+        return img;
+    }
+
+    private void BuildBottomLeftCombatBar()
+    {
+        // Thanh 5 Ô Icon Skill (Noc Collection) tách biệt ở góc dưới bên trái
+        Sprite frameSprite = Resources.Load<Sprite>("HorrorUI/horror_frame_9slice");
+        var root = CreatePanel(transform, "BottomLeftSkillDock", new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0),
+            new Vector2(24, 22), new Vector2(374, 82), new Color(0.07f, 0.03f, 0.04f, 0.90f));
+        if (frameSprite != null)
+        {
+            var rImg = root.GetComponent<Image>();
+            rImg.sprite = frameSprite;
+            rImg.type = Image.Type.Sliced;
+            rImg.pixelsPerUnitMultiplier = 0.5f;
+            rImg.color = Color.white;
+        }
+        else
+        {
+            AddOutline(root, new Color(0.35f, 0.18f, 0.16f, 0.92f));
+        }
+
+        // 4 Ô Kỹ năng có Icon riêng từ Noc Collection: DASH, PARRY, BOMB, WAVE
+        CreateSkillSlot(root.transform, new Vector2(10,  9), "SHIFT/K", "DASH",  "SkillIcons/skill_dash",  new Color(0.28f, 0.72f, 0.95f),
+            () => { if (dash != null) dash.TryTriggerDash(); }, out dashIconImg, out dashKeyTxt, out dashCdMask, out dashCdTxt);
+        CreateSkillSlot(root.transform, new Vector2(82,  9), "L/RMB",   "PARRY", "SkillIcons/skill_parry", new Color(0.35f, 0.95f, 0.38f),
+            () => { if (parry != null) parry.TryTriggerParry(); }, out parryIconImg, out parryKeyTxt, out parryCdMask, out parryCdTxt);
+        CreateSkillSlot(root.transform, new Vector2(154, 9), "Q / U",   "BOMB",  "SkillIcons/skill_bomb",  new Color(1f, 0.45f, 0.14f),
+            () => { if (skills != null) skills.TryCastBomb(); }, out qIconImg, out qKeyTxt, out qCdMask, out qCdTxt);
+        CreateSkillSlot(root.transform, new Vector2(226, 9), "E",       "WAVE",  "SkillIcons/skill_wave",  new Color(0.75f, 0.38f, 1f),
+            () => { if (skills != null) skills.TryCastWave(); }, out eIconImg, out eKeyTxt, out eCdMask, out eCdTxt);
+
+        // Ô thứ 5: FLASK [H] dùng icon Đàn Hạc Thiên Thần từ Noc Collection + số lượt hồi máu
+        var flaskGo = CreatePanel(root.transform, "FlaskBox", new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0),
+            new Vector2(298, 9), new Vector2(64, 64), new Color(0.08f, 0.06f, 0.10f, 0.98f));
+        AddOutline(flaskGo, new Color(1f, 0.84f, 0.35f, 0.95f));
+        var flaskBtn = flaskGo.AddComponent<Button>();
+        flaskBtn.onClick.AddListener(() => { if (rallyFlask != null) rallyFlask.TryUseFlask(); });
+
+        var flaskIconGo = new GameObject("FlaskIcon");
+        flaskIconGo.transform.SetParent(flaskGo.transform, false);
+        flaskBg = flaskIconGo.AddComponent<Image>();
+        flaskBg.sprite = Resources.Load<Sprite>("SkillIcons/skill_flask");
+        flaskBg.preserveAspect = true;
+        flaskBg.raycastTarget = false;
+        var firt = flaskBg.rectTransform;
+        firt.anchorMin = Vector2.zero;
+        firt.anchorMax = Vector2.one;
+        firt.offsetMin = new Vector2(3, 3);
+        firt.offsetMax = new Vector2(-3, -3);
+
+        // Nhãn phím [H] nhỏ ở đáy + số bình (2/2) ở góc trên phải
+        var hPill = CreatePanel(flaskGo.transform, "KeyPill", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0),
+            new Vector2(0, 2), new Vector2(58, 15), new Color(0.04f, 0.03f, 0.06f, 0.85f));
+        hPill.GetComponent<Image>().raycastTarget = false;
+        var hKeyTxt = CreateText(hPill.transform, "[H]", 10f, new Color(1f, 0.94f, 0.65f), Vector2.zero, new Vector2(54, 14), TextAlignmentOptions.Center);
+        hKeyTxt.raycastTarget = false;
+
+        var cntBg = CreatePanel(flaskGo.transform, "CountPill", new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1),
+            new Vector2(-2, -2), new Vector2(28, 16), new Color(0.04f, 0.03f, 0.06f, 0.88f));
+        cntBg.GetComponent<Image>().raycastTarget = false;
+        flaskLabel = CreateText(cntBg.transform, "2/2", 10.5f, new Color(0.45f, 1f, 0.65f), Vector2.zero, new Vector2(26, 15), TextAlignmentOptions.Center);
+        flaskLabel.raycastTarget = false;
+    }
+
+    private void CreateSkillSlot(Transform parent, Vector2 pos, string keyHint, string skillName, string iconPath, Color accent, Action onClick,
+        out Image iconImg, out TextMeshProUGUI keyTxt, out Image cdMask, out TextMeshProUGUI cdTxt)
     {
         var slot = CreatePanel(parent, "Slot_" + skillName, new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0),
-            pos, new Vector2(89, 52), new Color(accent.r * 0.44f, accent.g * 0.44f, accent.b * 0.44f, 0.96f));
+            pos, new Vector2(64, 64), new Color(0.08f, 0.05f, 0.07f, 0.98f));
         AddOutline(slot, accent);
 
         var btn = slot.AddComponent<Button>();
         btn.onClick.AddListener(() => onClick?.Invoke());
 
-        CreateText(slot.transform, skillName, 13.5f, Color.white, new Vector2(0, 9), new Vector2(84, 20), TextAlignmentOptions.Center);
-        CreateText(slot.transform, keyHint, 10.5f, new Color(0.88f, 0.93f, 1f, 0.92f), new Vector2(0, -12), new Vector2(84, 16), TextAlignmentOptions.Center);
+        // Icon chính full khung sắc nét từ Noc Collection (sáng 100% khi sẵn sàng giống [H])
+        var iconGo = new GameObject("Icon");
+        iconGo.transform.SetParent(slot.transform, false);
+        iconImg = iconGo.AddComponent<Image>();
+        iconImg.sprite = Resources.Load<Sprite>(iconPath);
+        iconImg.color = Color.white;
+        iconImg.preserveAspect = true;
+        iconImg.raycastTarget = false;
+        var irt = iconImg.rectTransform;
+        irt.anchorMin = Vector2.zero;
+        irt.anchorMax = Vector2.one;
+        irt.offsetMin = new Vector2(3, 3);
+        irt.offsetMax = new Vector2(-3, -3);
 
+        // Lớp phủ cooldown (phải gán sprite để Image.Type.Filled hoạt động chuẩn, tắt hoàn toàn khi skill sẵn sàng!)
         var maskGo = new GameObject("CdMask");
         maskGo.transform.SetParent(slot.transform, false);
         cdMask = maskGo.AddComponent<Image>();
+        cdMask.sprite = CombatVFX.GetPixelSprite();
         cdMask.raycastTarget = false;
-        cdMask.color = new Color(0.02f, 0.02f, 0.05f, 0.75f);
+        cdMask.color = new Color(0.02f, 0.02f, 0.05f, 0.56f);
         var mr = cdMask.rectTransform;
         mr.anchorMin = Vector2.zero;
         mr.anchorMax = Vector2.one;
-        mr.offsetMin = Vector2.zero;
-        mr.offsetMax = Vector2.zero;
+        mr.offsetMin = new Vector2(2, 2);
+        mr.offsetMax = new Vector2(-2, -2);
         cdMask.type = Image.Type.Filled;
         cdMask.fillMethod = Image.FillMethod.Vertical;
         cdMask.fillOrigin = (int)Image.OriginVertical.Bottom;
         cdMask.fillAmount = 0f;
+        cdMask.enabled = false;
 
-        cdTxt = CreateText(slot.transform, "", 15, new Color(1f, 0.92f, 0.4f), Vector2.zero, new Vector2(84, 28), TextAlignmentOptions.Center);
+        // Nhãn phím tắt nhỏ gọn ở cạnh đáy để không che hình icon
+        var keyPill = CreatePanel(slot.transform, "KeyPill", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0),
+            new Vector2(0, 2), new Vector2(58, 15), new Color(0.04f, 0.03f, 0.06f, 0.85f));
+        keyPill.GetComponent<Image>().raycastTarget = false;
+        keyTxt = CreateText(keyPill.transform, keyHint, 9.5f, new Color(1f, 0.96f, 0.80f), Vector2.zero, new Vector2(56, 14), TextAlignmentOptions.Center);
+        keyTxt.raycastTarget = false;
+
+        cdTxt = CreateText(slot.transform, "", 16, new Color(1f, 0.92f, 0.4f), new Vector2(0, 4), new Vector2(60, 26), TextAlignmentOptions.Center);
         cdTxt.raycastTarget = false;
     }
 
     private void BuildTopLeftStats()
     {
-        // Lùi ra bên phải (x = 128) để hiển thị trọn vẹn B / T / S, Gold, Kill Streak và Mutations!
+        // Đặt gọn gàng ngay bên dưới khung Horror HP/Stamina/Coin (y = -114) để không bao giờ chồng chéo
         var box = CreatePanel(transform, "TopLeftStats", new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1),
-            new Vector2(128, -22), new Vector2(296, 32), new Color(0.06f, 0.05f, 0.12f, 0.84f));
-        AddOutline(box, new Color(0.35f, 0.28f, 0.58f, 0.85f));
+            new Vector2(20, -114), new Vector2(292, 26), new Color(0.08f, 0.04f, 0.05f, 0.84f));
+        AddOutline(box, new Color(0.35f, 0.18f, 0.16f, 0.85f));
 
         scrollStatsTxt = CreateText(box.transform, "<color=#FF4C55>B:0</color>  <color=#C378FF>T:0</color>  <color=#4CE880>S:0</color>",
-            13.5f, Color.white, new Vector2(-46, 0), new Vector2(184, 26), TextAlignmentOptions.Left);
-
-        goldTxt = CreateText(box.transform, "0 G", 14.5f, new Color(1f, 0.86f, 0.22f), new Vector2(92, 0), new Vector2(92, 26), TextAlignmentOptions.Right);
+            12.5f, Color.white, Vector2.zero, new Vector2(276, 22), TextAlignmentOptions.Center);
 
         streakBadge = CreatePanel(transform, "KillStreakBadge", new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1),
-            new Vector2(128, -60), new Vector2(296, 26), new Color(0.24f, 0.15f, 0.04f, 0.88f));
-        AddOutline(streakBadge, new Color(1f, 0.78f, 0.2f, 0.92f));
-        streakTxt = CreateText(streakBadge.transform, "STREAK: 0x  (0/5 SCROLL)", 12.5f, new Color(1f, 0.9f, 0.45f), Vector2.zero, new Vector2(282, 22), TextAlignmentOptions.Center);
+            new Vector2(20, -144), new Vector2(292, 24), new Color(0.22f, 0.12f, 0.04f, 0.86f));
+        AddOutline(streakBadge, new Color(0.85f, 0.62f, 0.18f, 0.9f));
+        streakTxt = CreateText(streakBadge.transform, "STREAK: 0x  (0/5 SCROLL)", 11.5f, new Color(1f, 0.9f, 0.45f), Vector2.zero, new Vector2(278, 20), TextAlignmentOptions.Center);
 
         var mutBox = CreatePanel(transform, "MutationSlotsBar", new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1),
-            new Vector2(128, -92), new Vector2(296, 28), new Color(0.11f, 0.05f, 0.18f, 0.86f));
-        AddOutline(mutBox, new Color(0.7f, 0.35f, 0.95f, 0.88f));
-        mutationsTxt = CreateText(mutBox.transform, "MUTATIONS: (Hạ Elite / Shop [F])", 11, new Color(0.86f, 0.8f, 0.97f), Vector2.zero, new Vector2(284, 22), TextAlignmentOptions.Center);
+            new Vector2(20, -172), new Vector2(292, 24), new Color(0.11f, 0.05f, 0.16f, 0.84f));
+        AddOutline(mutBox, new Color(0.65f, 0.32f, 0.88f, 0.86f));
+        mutationsTxt = CreateText(mutBox.transform, "MUTATIONS: (Hạ Elite / Shop [F])", 10.5f, new Color(0.86f, 0.8f, 0.97f), Vector2.zero, new Vector2(278, 20), TextAlignmentOptions.Center);
         mutationsTxt.enableAutoSizing = true;
         mutationsTxt.fontSizeMin = 9f;
-        mutationsTxt.fontSizeMax = 12f;
+        mutationsTxt.fontSizeMax = 11.5f;
 
         curseBanner = CreatePanel(transform, "CurseWarningBanner", new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1),
-            new Vector2(128, -126), new Vector2(296, 28), new Color(0.28f, 0.03f, 0.28f, 0.94f));
+            new Vector2(20, -200), new Vector2(292, 26), new Color(0.28f, 0.03f, 0.28f, 0.94f));
         AddOutline(curseBanner, new Color(1f, 0.22f, 0.95f, 1f));
-        curseBannerTxt = CreateText(curseBanner.transform, "CURSED: 5 KILLS (x2.5 DMG)", 12, new Color(1f, 0.55f, 1f), Vector2.zero, new Vector2(284, 24), TextAlignmentOptions.Center);
+        curseBannerTxt = CreateText(curseBanner.transform, "CURSED: 5 KILLS (x2.5 DMG)", 11.5f, new Color(1f, 0.55f, 1f), Vector2.zero, new Vector2(278, 22), TextAlignmentOptions.Center);
         curseBanner.SetActive(false);
     }
 
@@ -289,34 +463,75 @@ public class ProCombatHUD : MonoBehaviour
         float hpRatio = Mathf.Clamp01(player.CurrentHp / maxHp);
         float rallyRatio = rallyFlask != null ? Mathf.Clamp01((player.CurrentHp + rallyFlask.RallyPool) / maxHp) : hpRatio;
 
-        if (hpFill != null) hpFill.fillAmount = hpRatio;
+        displayedHpRatio = Mathf.MoveTowards(displayedHpRatio, hpRatio, Time.deltaTime * 2.2f);
+        if (hpFill != null) hpFill.fillAmount = displayedHpRatio;
         if (rallyFill != null) rallyFill.fillAmount = rallyRatio;
-        if (hpLabel != null) hpLabel.text = $"HP  {Mathf.CeilToInt(player.CurrentHp)} / {Mathf.CeilToInt(maxHp)}";
+        if (hpLabel != null) hpLabel.text = $"{Mathf.CeilToInt(player.CurrentHp)} / {Mathf.CeilToInt(maxHp)}";
+
+        // Thanh Stamina mượt mà + nháy cảnh báo khi hết Stamina mà vẫn bấm Dash
+        float targetStam = player.StaminaNormalized;
+        displayedStaminaRatio = Mathf.MoveTowards(displayedStaminaRatio, targetStam, Time.deltaTime * 3.5f);
+        if (staminaFill != null)
+        {
+            staminaFill.fillAmount = displayedStaminaRatio;
+            if (Time.unscaledTime < staminaFlashUntil)
+            {
+                float flash = Mathf.PingPong(Time.unscaledTime * 18f, 1f);
+                staminaFill.color = Color.Lerp(new Color(0.95f, 0.25f, 0.25f, 1f), Color.white, flash);
+            }
+            else
+            {
+                staminaFill.color = new Color(0.42f, 0.56f, 0.62f, 1f);
+            }
+        }
+
+        // Hiển thị số Coin/Vàng nhặt được ngay dưới thanh Stamina (giống Ảnh 2)
+        if (coinCountTxt != null)
+        {
+            coinCountTxt.text = RunManager.Get().Gold.ToString();
+        }
 
         if (rallyFlask != null && flaskLabel != null)
         {
-            flaskLabel.text = $"[H] FLASK {rallyFlask.FlaskCharges}/{rallyFlask.MaxFlaskCharges}";
+            flaskLabel.text = $"{rallyFlask.FlaskCharges}/{rallyFlask.MaxFlaskCharges}";
             if (flaskBg != null)
             {
                 flaskBg.color = rallyFlask.FlaskCharges > 0
-                    ? new Color(0.08f, 0.36f, 0.22f, 0.95f)
-                    : new Color(0.18f, 0.16f, 0.2f, 0.75f);
+                    ? Color.white
+                    : new Color(0.35f, 0.35f, 0.38f, 0.75f);
             }
         }
     }
 
     private void UpdateSkillSlots()
     {
-        UpdateSlot(dashCdMask, dashCdTxt, dash != null ? dash.CooldownNormalized : 1f, dash != null ? dash.CooldownRemaining : 0f);
-        UpdateSlot(parryCdMask, parryCdTxt, parry != null ? parry.CooldownNormalized : 1f, parry != null ? parry.CooldownRemaining : 0f);
-        UpdateSlot(qCdMask, qCdTxt, skills != null ? skills.GrenadeCooldownNormalized : 1f, skills != null ? skills.GrenadeCooldownRemaining : 0f);
-        UpdateSlot(eCdMask, eCdTxt, skills != null ? skills.WaveCooldownNormalized : 1f, skills != null ? skills.WaveCooldownRemaining : 0f);
+        UpdateSlot(dashIconImg, dashKeyTxt, dashCdMask, dashCdTxt, dash != null ? dash.CooldownNormalized : 1f, dash != null ? dash.CooldownRemaining : 0f);
+        UpdateSlot(parryIconImg, parryKeyTxt, parryCdMask, parryCdTxt, parry != null ? parry.CooldownNormalized : 1f, parry != null ? parry.CooldownRemaining : 0f);
+        UpdateSlot(qIconImg, qKeyTxt, qCdMask, qCdTxt, skills != null ? skills.GrenadeCooldownNormalized : 1f, skills != null ? skills.GrenadeCooldownRemaining : 0f);
+        UpdateSlot(eIconImg, eKeyTxt, eCdMask, eCdTxt, skills != null ? skills.WaveCooldownNormalized : 1f, skills != null ? skills.WaveCooldownRemaining : 0f);
     }
 
-    private void UpdateSlot(Image mask, TextMeshProUGUI txt, float readyNorm, float remSec)
+    private void UpdateSlot(Image iconImg, TextMeshProUGUI keyTxt, Image mask, TextMeshProUGUI txt, float readyNorm, float remSec)
     {
-        if (mask != null) mask.fillAmount = 1f - Mathf.Clamp01(readyNorm);
-        if (txt != null) txt.text = remSec > 0.05f ? $"{remSec:0.0}s" : "";
+        bool onCooldown = remSec > 0.05f;
+        if (iconImg != null)
+        {
+            // Sẵn sàng: sáng rõ 100% như skill [H]; đang cooldown: tối đi 1 chút
+            iconImg.color = onCooldown ? new Color(0.50f, 0.50f, 0.56f, 1f) : Color.white;
+        }
+        if (keyTxt != null)
+        {
+            keyTxt.color = onCooldown ? new Color(0.55f, 0.55f, 0.62f, 1f) : new Color(1f, 0.96f, 0.80f, 1f);
+        }
+        if (mask != null)
+        {
+            mask.enabled = onCooldown;
+            mask.fillAmount = onCooldown ? (1f - Mathf.Clamp01(readyNorm)) : 0f;
+        }
+        if (txt != null)
+        {
+            txt.text = onCooldown ? $"{remSec:0.0}s" : "";
+        }
     }
 
     private void UpdateTopLeftStats()

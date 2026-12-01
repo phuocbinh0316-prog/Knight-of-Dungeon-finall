@@ -37,6 +37,13 @@ public class Player : MonoBehaviour
     [SerializeField] private Image hpBar;
     private Vector3 startPos;
 
+    [Header("Stamina (Dùng để Dash)")]
+    [SerializeField] private float maxStamina = 100f;
+    [SerializeField] private float staminaRegenRate = 32f;
+    [SerializeField] private float staminaRegenDelay = 0.65f;
+    private float currentStamina;
+    private float staminaRegenBlockedUntil;
+
     [Header("Pro Movement Feel (Dead Cells)")]
     [SerializeField] private float coyoteTime = 0.12f;
     [SerializeField] private float jumpBufferTime = 0.12f;
@@ -71,7 +78,18 @@ public class Player : MonoBehaviour
     public bool IsWallSliding => isWallSliding;
     public float CurrentHp => currentHp;
     public float MaxHealth => maxHealth;
+    public float CurrentStamina => currentStamina;
+    public float MaxStamina => maxStamina;
+    public float StaminaNormalized => maxStamina > 0f ? Mathf.Clamp01(currentStamina / maxStamina) : 0f;
     public int ComboStep => comboStep;
+
+    public bool TryConsumeStamina(float cost)
+    {
+        if (currentStamina < cost) return false;
+        currentStamina = Mathf.Max(0f, currentStamina - cost);
+        staminaRegenBlockedUntil = Time.time + staminaRegenDelay;
+        return true;
+    }
 
     private int jumpCount = 0;
     private bool doubleJumpPressed = false;
@@ -102,12 +120,28 @@ public class Player : MonoBehaviour
     {
         maxHealth += MetaUpgrades.BonusHealth + ScrollUpgradeUI.SurvivalBonusHealth;
         currentHp = maxHealth;
+        currentStamina = maxStamina;
         startPos = transform.position;
 
-        // Khởi tạo hệ thống Pro HUD, KillStreak & gieo trải nghiệm Roguelite (Elite / Merchant / Cursed Chest)
+        // Khởi tạo hệ thống Pro HUD, KillStreak & gieo trải nghiệm Roguelite (Elite / Merchant / Cursed Chest / Checkpoint)
         ProCombatHUD.EnsureExists(this);
         KillStreakManager.Get();
         RogueliteSceneEnricher.EnrichCurrentScene(this);
+
+        // Nếu đã kích hoạt tượng Checkpoint trong màn này, hồi sinh ngay tại Checkpoint!
+        string activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        if (CheckpointManager.TryGetCheckpoint(activeScene, out Vector3 cpPos))
+        {
+            transform.position = cpPos;
+            startPos = cpPos;
+            CombatVFX.SpawnShockwave(cpPos, new Color(1f, 0.28f, 0.24f, 0.9f), 0.3f, 2.8f, 0.35f);
+            DamagePopup.SpawnText(cpPos + Vector3.up * 1.8f, "RESPAWNED AT CHECKPOINT", new Color(1f, 0.45f, 0.38f), 6.5f);
+        }
+    }
+
+    public void SetCheckpointPosition(Vector3 pos)
+    {
+        startPos = pos;
     }
 
     public void Heal(float amount)
@@ -138,11 +172,20 @@ public class Player : MonoBehaviour
         if (Time.timeScale <= 0f) return;
 
         UpdateHpBar();
+        UpdateStaminaRegen();
         Movement();
         CheckWallSlide();
         jump();
         Animation();
         HandleRunSFX();
+    }
+
+    private void UpdateStaminaRegen()
+    {
+        if (currentStamina < maxStamina && Time.time >= staminaRegenBlockedUntil)
+        {
+            currentStamina = Mathf.Min(maxStamina, currentStamina + staminaRegenRate * Time.deltaTime);
+        }
     }
 
     private void FixedUpdate()
