@@ -1,0 +1,15 @@
+{
+  "source": "PixelFX ice/icicle-fall",
+  "fps": 15,
+  "frameCount": 40,
+  "size": [
+    152,
+    120
+  ],
+  "origin": [
+    76,
+    100
+  ],
+  "loop": false,
+  "duration": 2.6
+}

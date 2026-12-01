@@ -1,0 +1,15 @@
+{
+  "source": "PixelFX ice/frost-nova",
+  "fps": 15,
+  "frameCount": 52,
+  "size": [
+    288,
+    192
+  ],
+  "origin": [
+    144,
+    150
+  ],
+  "loop": false,
+  "duration": 3.4
+}

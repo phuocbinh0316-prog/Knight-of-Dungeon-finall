@@ -1,0 +1,15 @@
+{
+  "source": "PixelFX ice/blizzard-vortex",
+  "fps": 15,
+  "frameCount": 30,
+  "size": [
+    128,
+    116
+  ],
+  "origin": [
+    64,
+    102
+  ],
+  "loop": true,
+  "duration": 2
+}

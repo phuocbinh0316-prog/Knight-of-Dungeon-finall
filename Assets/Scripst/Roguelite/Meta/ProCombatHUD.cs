@@ -22,18 +22,19 @@ public class ProCombatHUD : MonoBehaviour
     private ActiveSkills skills;
 
     // Horror Vitals HUD (Tách riêng khỏi thanh Skill — giống Ảnh 2: Skull + HP + Stamina + Coin)
-    private Image hpFill;
-    private Image rallyFill;
-    private TextMeshProUGUI hpLabel;
-    private Image staminaFill;
-    private TextMeshProUGUI coinCountTxt;
+    [SerializeField] private Image hpFill;
+    [SerializeField] private Image rallyFill;
+    [SerializeField] private TextMeshProUGUI hpLabel;
+    [SerializeField] private Image staminaFill;
+    [SerializeField] private TextMeshProUGUI coinCountTxt;
     private float displayedHpRatio = 1f;
     private float displayedStaminaRatio = 1f;
     private float staminaFlashUntil = 0f;
 
     // Flask (trên thanh Skill tách biệt)
-    private TextMeshProUGUI flaskLabel;
-    private Image flaskBg;
+    [SerializeField] private TextMeshProUGUI flaskLabel;
+    [SerializeField] private Image flaskBg;
+    [SerializeField] private Button flaskBtn;
 
     public static void FlashStaminaDepleted()
     {
@@ -41,45 +42,101 @@ public class ProCombatHUD : MonoBehaviour
     }
 
     // 4 Ability Slots
-    private Image dashIconImg, parryIconImg, qIconImg, eIconImg;
-    private Image dashCdMask, parryCdMask, qCdMask, eCdMask;
-    private TextMeshProUGUI dashCdTxt, parryCdTxt, qCdTxt, eCdTxt;
-    private TextMeshProUGUI dashKeyTxt, parryKeyTxt, qKeyTxt, eKeyTxt;
+    [SerializeField] private Button dashBtn, parryBtn, bombBtn, waveBtn;
+    [SerializeField] private Image dashIconImg, parryIconImg, qIconImg, eIconImg;
+    [SerializeField] private Image dashCdMask, parryCdMask, qCdMask, eCdMask;
+    [SerializeField] private TextMeshProUGUI dashCdTxt, parryCdTxt, qCdTxt, eCdTxt;
+    [SerializeField] private TextMeshProUGUI dashKeyTxt, parryKeyTxt, qKeyTxt, eKeyTxt;
 
     // Top-left Stats, Gold, Streak & Mutations
-    private TextMeshProUGUI scrollStatsTxt;
-    private TextMeshProUGUI goldTxt;
-    private TextMeshProUGUI streakTxt;
-    private GameObject streakBadge;
-    private TextMeshProUGUI mutationsTxt;
+    [SerializeField] private TextMeshProUGUI scrollStatsTxt;
+    [SerializeField] private TextMeshProUGUI goldTxt;
+    [SerializeField] private TextMeshProUGUI streakTxt;
+    [SerializeField] private GameObject streakBadge;
+    [SerializeField] private TextMeshProUGUI mutationsTxt;
 
     // Top-center Curse Warning Banner
-    private GameObject curseBanner;
-    private TextMeshProUGUI curseBannerTxt;
+    [SerializeField] private GameObject curseBanner;
+    [SerializeField] private TextMeshProUGUI curseBannerTxt;
 
     // Bottom-center/right Boss Bar
-    private GameObject bossBarRoot;
-    private TextMeshProUGUI bossNameTxt;
-    private Image bossHpFill;
-    private Image bossTrailFill;
+    [SerializeField] private GameObject bossBarRoot;
+    [SerializeField] private TextMeshProUGUI bossNameTxt;
+    [SerializeField] private Image bossHpFill;
+    [SerializeField] private Image bossTrailFill;
     private float bossTrailAmount = 1f;
 
     // Run Summary Banner
-    private GameObject summaryBanner;
-    private TextMeshProUGUI summaryTxt;
+    [SerializeField] private GameObject summaryBanner;
+    [SerializeField] private TextMeshProUGUI summaryTxt;
 
     public static void EnsureExists(Player targetPlayer)
     {
         activeBoss = null;
         if (instance == null)
         {
-            var go = new GameObject("ProCombatHUD");
-            instance = go.AddComponent<ProCombatHUD>();
+            // Tái sử dụng ProCombatHUD đã được đặt sẵn trong Scene (Edit Mode) để không tạo trùng!
+            instance = FindAnyObjectByType<ProCombatHUD>();
+            if (instance == null)
+            {
+                var go = new GameObject("ProCombatHUD");
+                instance = go.AddComponent<ProCombatHUD>();
+            }
+        }
+        if (instance.hpFill == null)
+        {
             instance.BuildHUD();
         }
+        // Xóa thanh 5 ô skill cũ nếu còn sót từ bản bake trước đó trong Scene
+        var oldDock = instance.transform.Find("BottomLeftSkillDock");
+        if (oldDock != null) Destroy(oldDock.gameObject);
+
+        instance.ConfigureCanvasCamera();
         instance.BindPlayer(targetPlayer);
+        instance.BindSkillButtons();
         instance.HideRunSummary();
         if (instance.bossBarRoot != null) instance.bossBarRoot.SetActive(false);
+    }
+
+    /// <summary>
+    /// Gọi từ Unity Editor để dựng sẵn toàn bộ giao diện HUD vào Scene View ngay ở Edit Mode.
+    /// </summary>
+    public void BuildHUDForEditor()
+    {
+        for (int i = transform.childCount - 1; i >= 0; i--)
+        {
+            DestroyImmediate(transform.GetChild(i).gameObject);
+        }
+        BuildHUD();
+    }
+
+    private void BindSkillButtons()
+    {
+        if (dashBtn != null)
+        {
+            dashBtn.onClick.RemoveAllListeners();
+            dashBtn.onClick.AddListener(() => { if (dash != null) dash.TryTriggerDash(); });
+        }
+        if (parryBtn != null)
+        {
+            parryBtn.onClick.RemoveAllListeners();
+            parryBtn.onClick.AddListener(() => { if (parry != null) parry.TryTriggerParry(); });
+        }
+        if (bombBtn != null)
+        {
+            bombBtn.onClick.RemoveAllListeners();
+            bombBtn.onClick.AddListener(() => { if (skills != null) skills.TryCastBomb(); });
+        }
+        if (waveBtn != null)
+        {
+            waveBtn.onClick.RemoveAllListeners();
+            waveBtn.onClick.AddListener(() => { if (skills != null) skills.TryCastWave(); });
+        }
+        if (flaskBtn != null)
+        {
+            flaskBtn.onClick.RemoveAllListeners();
+            flaskBtn.onClick.AddListener(() => { if (rallyFlask != null) rallyFlask.TryUseFlask(); });
+        }
     }
 
     public static void RegisterActiveBoss(PatrolBoss boss)
@@ -119,21 +176,56 @@ public class ProCombatHUD : MonoBehaviour
 
     private void BuildHUD()
     {
-        var canvas = gameObject.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        var canvas = GetComponent<Canvas>();
+        if (canvas == null) canvas = gameObject.AddComponent<Canvas>();
+        ConfigureCanvasCamera(canvas);
         canvas.sortingOrder = 180;
-        var scaler = gameObject.AddComponent<CanvasScaler>();
+
+        var scaler = GetComponent<CanvasScaler>();
+        if (scaler == null) scaler = gameObject.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1280, 720);
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
         scaler.matchWidthOrHeight = 0.5f;
-        gameObject.AddComponent<GraphicRaycaster>();
+
+        if (GetComponent<GraphicRaycaster>() == null) gameObject.AddComponent<GraphicRaycaster>();
 
         BuildHorrorVitalsHUD();
-        BuildBottomLeftCombatBar();
+        // Đã xóa thanh BottomLeftSkillDock theo yêu cầu người dùng
         BuildTopLeftStats();
         BuildBossBar();
         BuildRunSummaryBanner();
+    }
+
+    public void ConfigureCanvasCamera(Canvas canvas = null)
+    {
+        if (canvas == null) canvas = GetComponent<Canvas>();
+        if (canvas == null) return;
+
+        // Dùng ScreenSpaceCamera giống Canvas PAUSE gốc của game để kích thước trong Scene View khớp gọn khung Camera!
+        var cam = Camera.main != null ? Camera.main : FindAnyObjectByType<Camera>();
+        if (cam != null)
+        {
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = cam;
+            canvas.planeDistance = 5f;
+        }
+        else
+        {
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        }
+
+        // Kế thừa SortingLayer của Canvas gốc (nếu có) để luôn nổi trên cùng mọi tilemap & background
+        var allCanvases = FindObjectsByType<Canvas>(FindObjectsSortMode.None);
+        foreach (var other in allCanvases)
+        {
+            if (other != null && other != canvas && other.sortingLayerID != 0)
+            {
+                canvas.sortingLayerID = other.sortingLayerID;
+                break;
+            }
+        }
+        canvas.sortingOrder = 180;
     }
 
     /// <summary>
@@ -269,20 +361,20 @@ public class ProCombatHUD : MonoBehaviour
         }
 
         // 4 Ô Kỹ năng có Icon riêng từ Noc Collection: DASH, PARRY, BOMB, WAVE
-        CreateSkillSlot(root.transform, new Vector2(10,  9), "SHIFT/K", "DASH",  "SkillIcons/skill_dash",  new Color(0.28f, 0.72f, 0.95f),
+        dashBtn = CreateSkillSlot(root.transform, new Vector2(10,  9), "SHIFT/K", "DASH",  "SkillIcons/skill_dash",  new Color(0.28f, 0.72f, 0.95f),
             () => { if (dash != null) dash.TryTriggerDash(); }, out dashIconImg, out dashKeyTxt, out dashCdMask, out dashCdTxt);
-        CreateSkillSlot(root.transform, new Vector2(82,  9), "L/RMB",   "PARRY", "SkillIcons/skill_parry", new Color(0.35f, 0.95f, 0.38f),
+        parryBtn = CreateSkillSlot(root.transform, new Vector2(82,  9), "L/RMB",   "PARRY", "SkillIcons/skill_parry", new Color(0.35f, 0.95f, 0.38f),
             () => { if (parry != null) parry.TryTriggerParry(); }, out parryIconImg, out parryKeyTxt, out parryCdMask, out parryCdTxt);
-        CreateSkillSlot(root.transform, new Vector2(154, 9), "Q / U",   "BOMB",  "SkillIcons/skill_bomb",  new Color(1f, 0.45f, 0.14f),
+        bombBtn = CreateSkillSlot(root.transform, new Vector2(154, 9), "Q / U",   "BOMB",  "SkillIcons/skill_bomb",  new Color(1f, 0.45f, 0.14f),
             () => { if (skills != null) skills.TryCastBomb(); }, out qIconImg, out qKeyTxt, out qCdMask, out qCdTxt);
-        CreateSkillSlot(root.transform, new Vector2(226, 9), "E",       "WAVE",  "SkillIcons/skill_wave",  new Color(0.75f, 0.38f, 1f),
+        waveBtn = CreateSkillSlot(root.transform, new Vector2(226, 9), "E",       "WAVE",  "SkillIcons/skill_wave",  new Color(0.75f, 0.38f, 1f),
             () => { if (skills != null) skills.TryCastWave(); }, out eIconImg, out eKeyTxt, out eCdMask, out eCdTxt);
 
         // Ô thứ 5: FLASK [H] dùng icon Đàn Hạc Thiên Thần từ Noc Collection + số lượt hồi máu
         var flaskGo = CreatePanel(root.transform, "FlaskBox", new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0),
             new Vector2(298, 9), new Vector2(64, 64), new Color(0.08f, 0.06f, 0.10f, 0.98f));
         AddOutline(flaskGo, new Color(1f, 0.84f, 0.35f, 0.95f));
-        var flaskBtn = flaskGo.AddComponent<Button>();
+        flaskBtn = flaskGo.AddComponent<Button>();
         flaskBtn.onClick.AddListener(() => { if (rallyFlask != null) rallyFlask.TryUseFlask(); });
 
         var flaskIconGo = new GameObject("FlaskIcon");
@@ -311,7 +403,7 @@ public class ProCombatHUD : MonoBehaviour
         flaskLabel.raycastTarget = false;
     }
 
-    private void CreateSkillSlot(Transform parent, Vector2 pos, string keyHint, string skillName, string iconPath, Color accent, Action onClick,
+    private Button CreateSkillSlot(Transform parent, Vector2 pos, string keyHint, string skillName, string iconPath, Color accent, Action onClick,
         out Image iconImg, out TextMeshProUGUI keyTxt, out Image cdMask, out TextMeshProUGUI cdTxt)
     {
         var slot = CreatePanel(parent, "Slot_" + skillName, new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0),
@@ -335,11 +427,11 @@ public class ProCombatHUD : MonoBehaviour
         irt.offsetMin = new Vector2(3, 3);
         irt.offsetMax = new Vector2(-3, -3);
 
-        // Lớp phủ cooldown (phải gán sprite để Image.Type.Filled hoạt động chuẩn, tắt hoàn toàn khi skill sẵn sàng!)
+        // Lớp phủ cooldown (dùng asset PNG thật để lưu được trong Scene/Prefab, tắt khi sẵn sàng!)
         var maskGo = new GameObject("CdMask");
         maskGo.transform.SetParent(slot.transform, false);
         cdMask = maskGo.AddComponent<Image>();
-        cdMask.sprite = CombatVFX.GetPixelSprite();
+        cdMask.sprite = Resources.Load<Sprite>("HorrorUI/horror_bar_fill") ?? CombatVFX.GetPixelSprite();
         cdMask.raycastTarget = false;
         cdMask.color = new Color(0.02f, 0.02f, 0.05f, 0.56f);
         var mr = cdMask.rectTransform;
@@ -362,6 +454,7 @@ public class ProCombatHUD : MonoBehaviour
 
         cdTxt = CreateText(slot.transform, "", 16, new Color(1f, 0.92f, 0.4f), new Vector2(0, 4), new Vector2(60, 26), TextAlignmentOptions.Center);
         cdTxt.raycastTarget = false;
+        return btn;
     }
 
     private void BuildTopLeftStats()
@@ -396,20 +489,49 @@ public class ProCombatHUD : MonoBehaviour
 
     private void BuildBossBar()
     {
-        // Đặt thanh máu Boss ở GÓC DƯỚI BÊN PHẢI, ngang bằng độ cao (y = 64) với HUD thanh máu nhân vật để không cản tầm nhìn!
+        // Health Bar asset by wolf_viciox: long, anchored to the bottom-right
+        // so it remains readable without covering the centre of the arena.
         bossBarRoot = CreatePanel(transform, "BossHealthBar", new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0),
-            new Vector2(-128, 64), new Vector2(440, 56), new Color(0.08f, 0.03f, 0.08f, 0.9f));
-        AddOutline(bossBarRoot, new Color(0.85f, 0.18f, 0.32f, 0.95f));
+            new Vector2(-24, 22), new Vector2(620, 108), Color.clear);
 
-        bossNameTxt = CreateText(bossBarRoot.transform, "THE CONCIERGE WARDEN", 14.5f, new Color(1f, 0.82f, 0.85f), new Vector2(0, 14), new Vector2(420, 22), TextAlignmentOptions.Center);
+        bossNameTxt = CreateText(bossBarRoot.transform, "FROST GUARDIAN", 17.5f,
+            new Color(0.78f, 0.95f, 1f), new Vector2(0, 40), new Vector2(590, 24), TextAlignmentOptions.Center);
 
-        var barBg = CreatePanel(bossBarRoot.transform, "BossHpBg", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0),
-            new Vector2(0, 10), new Vector2(414, 18), new Color(0.14f, 0.05f, 0.08f, 1f));
+        var barBg = CreateBossBarSprite(bossBarRoot.transform, "BossHpBg", "UI/BossHealthBar/no_health_bar", 0);
+        bossTrailFill = CreateBossBarSprite(barBg.transform, "BossTrail", "UI/BossHealthBar/health", 1).GetComponent<Image>();
+        bossTrailFill.type = Image.Type.Filled;
+        bossTrailFill.fillMethod = Image.FillMethod.Horizontal;
+        bossTrailFill.fillOrigin = (int)Image.OriginHorizontal.Left;
+        bossTrailFill.color = new Color(0.7f, 0.88f, 1f, 0.72f);
 
-        bossTrailFill = CreateBarImage(barBg.transform, "BossTrail", new Color(1f, 0.92f, 0.85f, 0.85f));
-        bossHpFill = CreateBarImage(barBg.transform, "BossHp", new Color(0.88f, 0.12f, 0.28f, 1f));
+        bossHpFill = CreateBossBarSprite(barBg.transform, "BossHp", "UI/BossHealthBar/health", 2).GetComponent<Image>();
+        bossHpFill.type = Image.Type.Filled;
+        bossHpFill.fillMethod = Image.FillMethod.Horizontal;
+        bossHpFill.fillOrigin = (int)Image.OriginHorizontal.Left;
+
+        // Empty frame is drawn last so the border never gets clipped by fillAmount.
+        CreateBossBarSprite(barBg.transform, "BossFrame", "UI/BossHealthBar/empty_health_bar", 3);
 
         bossBarRoot.SetActive(false);
+    }
+
+    private GameObject CreateBossBarSprite(Transform parent, string name, string resourcePath, int siblingIndex)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        var image = go.AddComponent<Image>();
+        image.raycastTarget = false;
+        image.sprite = Resources.Load<Sprite>(resourcePath) ?? CombatVFX.GetPixelSprite();
+        image.color = Color.white;
+        image.type = Image.Type.Simple;
+        var rect = image.rectTransform;
+        rect.anchorMin = new Vector2(0.5f, 0f);
+        rect.anchorMax = new Vector2(0.5f, 0f);
+        rect.pivot = new Vector2(0.5f, 0f);
+        rect.anchoredPosition = new Vector2(0f, 4f);
+        rect.sizeDelta = new Vector2(590f, 74f);
+        go.transform.SetSiblingIndex(siblingIndex);
+        return go;
     }
 
     private void BuildRunSummaryBanner()
@@ -606,13 +728,13 @@ public class ProCombatHUD : MonoBehaviour
         if (bossHpFill != null)
         {
             bossHpFill.fillAmount = ratio;
-            bossHpFill.color = activeBoss.IsPhase2 ? new Color(1f, 0.18f, 0.45f, 1f) : new Color(0.88f, 0.14f, 0.24f, 1f);
+            bossHpFill.color = Color.white;
         }
         if (bossTrailFill != null) bossTrailFill.fillAmount = bossTrailAmount;
         if (bossNameTxt != null)
         {
             bossNameTxt.text = activeBoss.IsPhase2
-                ? $"{activeBoss.BossTitle}  —  <color=#FF5577>PHASE II ENRAGED</color>"
+                ? $"{activeBoss.BossTitle}  —  <color=#86E8FF>PHASE II: ABSOLUTE ZERO</color>"
                 : activeBoss.BossTitle;
         }
     }
@@ -638,7 +760,7 @@ public class ProCombatHUD : MonoBehaviour
         go.transform.SetParent(parent, false);
         var img = go.AddComponent<Image>();
         img.raycastTarget = false;
-        img.sprite = CombatVFX.GetPixelSprite();
+        img.sprite = Resources.Load<Sprite>("HorrorUI/horror_bar_fill") ?? CombatVFX.GetPixelSprite();
         img.color = color;
         img.type = Image.Type.Filled;
         img.fillMethod = Image.FillMethod.Horizontal;

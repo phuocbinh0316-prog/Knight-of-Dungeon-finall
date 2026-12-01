@@ -1,0 +1,15 @@
+{
+  "source": "PixelFX ice/ice-spikes",
+  "fps": 15,
+  "frameCount": 46,
+  "size": [
+    264,
+    112
+  ],
+  "origin": [
+    24,
+    96
+  ],
+  "loop": false,
+  "duration": 3
+}
