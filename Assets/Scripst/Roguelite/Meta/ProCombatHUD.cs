@@ -14,6 +14,7 @@ public class ProCombatHUD : MonoBehaviour
 {
     private static ProCombatHUD instance;
     private static PatrolBoss activeBoss;
+    private static Map2MinotaurBoss activeMinotaurBoss;
 
     private Player player;
     private DashRoll dash;
@@ -73,6 +74,7 @@ public class ProCombatHUD : MonoBehaviour
     public static void EnsureExists(Player targetPlayer)
     {
         activeBoss = null;
+        activeMinotaurBoss = null;
         if (instance == null)
         {
             // Tái sử dụng ProCombatHUD đã được đặt sẵn trong Scene (Edit Mode) để không tạo trùng!
@@ -92,6 +94,7 @@ public class ProCombatHUD : MonoBehaviour
         if (oldDock != null) Destroy(oldDock.gameObject);
 
         instance.RefreshBossBarSprites();
+        instance.RefreshTopLeftBarLayout();
         instance.ConfigureCanvasCamera();
         instance.BindPlayer(targetPlayer);
         instance.BindSkillButtons();
@@ -566,6 +569,46 @@ public class ProCombatHUD : MonoBehaviour
         AddOutline(curseBanner, new Color(1f, 0.22f, 0.95f, 1f));
         curseBannerTxt = CreateText(curseBanner.transform, "CURSED: 5 KILLS (x2.5 DMG)", 11.5f, new Color(1f, 0.55f, 1f), Vector2.zero, new Vector2(278, 22), TextAlignmentOptions.Center);
         curseBanner.SetActive(false);
+
+        RefreshTopLeftBarLayout();
+    }
+
+    private void RefreshTopLeftBarLayout()
+    {
+        const float barW = 330f;
+        const float barH = 28f;
+        const float textW = 304f;
+        const float textH = 24f;
+
+        ResizeTopLeftBar(scrollStatsTxt, -114f, barW, barH, textW, textH, 16f, 22f);
+        ResizeTopLeftBar(streakTxt,      -146f, barW, barH, textW, textH, 14f, 20f);
+        ResizeTopLeftBar(mutationsTxt,   -178f, barW, barH, textW, textH, 13f, 19f);
+        ResizeTopLeftBar(curseBannerTxt, -210f, barW, barH, textW, textH, 13f, 19f);
+    }
+
+    private static void ResizeTopLeftBar(TextMeshProUGUI txt, float yPos, float barW, float barH, float textW, float textH, float minSize, float maxSize)
+    {
+        if (txt == null) return;
+        var parentRt = txt.transform.parent as RectTransform;
+        if (parentRt != null)
+        {
+            parentRt.anchoredPosition = new Vector2(20f, yPos);
+            parentRt.sizeDelta = new Vector2(barW, barH);
+        }
+
+        GameFontManager.Apply(txt);
+        txt.textWrappingMode = TextWrappingModes.NoWrap;
+        txt.enableAutoSizing = true;
+        txt.fontSizeMin = minSize;
+        txt.fontSizeMax = maxSize;
+        txt.characterSpacing = 1.6f;
+        txt.alignment = TextAlignmentOptions.Center;
+
+        var rt = txt.rectTransform;
+        rt.anchoredPosition = Vector2.zero;
+        rt.sizeDelta = new Vector2(textW, textH);
+        // Slightly widen VT323 horizontally for crisp, easy-to-read HUD bars
+        rt.localScale = GameLocalization.IsVietnamese ? new Vector3(1.12f, 1.0f, 1.0f) : Vector3.one;
     }
 
     private void BuildBossBar()
@@ -752,11 +795,15 @@ public class ProCombatHUD : MonoBehaviour
             goldTxt.text = $"{RunManager.Get().Gold} G";
         }
 
+        bool vi = GameLocalization.IsVietnamese;
+
         if (streakTxt != null)
         {
             var ks = KillStreakManager.Get();
             int mod = ks.CurrentStreak % KillStreakManager.ScrollMilestoneInterval;
-            streakTxt.text = $"STREAK: {ks.CurrentStreak}x  ({mod}/{KillStreakManager.ScrollMilestoneInterval} SCROLL)";
+            streakTxt.text = vi
+                ? $"CHUỖI: {ks.CurrentStreak}x  ({mod}/{KillStreakManager.ScrollMilestoneInterval} CUỘN)"
+                : $"STREAK: {ks.CurrentStreak}x  ({mod}/{KillStreakManager.ScrollMilestoneInterval} SCROLL)";
             if (streakBadge != null) streakBadge.SetActive(true);
         }
 
@@ -764,7 +811,9 @@ public class ProCombatHUD : MonoBehaviour
         {
             if (MutationSystem.ActiveMutations.Count == 0 && !MutationSystem.HasElementalCoating)
             {
-                mutationsTxt.text = "MUTATIONS: (Defeat Elite / Shop [F])";
+                mutationsTxt.text = vi
+                    ? "DI VẬT: (Hạ Elite / Cửa Hàng [F])"
+                    : "MUTATIONS: (Defeat Elite / Shop [F])";
             }
             else
             {
@@ -775,7 +824,7 @@ public class ProCombatHUD : MonoBehaviour
                     string extra = (m == MutationType.ComboFrenzy && MutationSystem.FrenzyStacks > 0) ? $" x{MutationSystem.FrenzyStacks}" : "";
                     parts.Add($"<color=#{hex}>[{MutationSystem.GetShortName(m)}{extra}]</color>");
                 }
-                if (MutationSystem.HasElementalCoating) parts.Add("<color=#FF8833>[BLADE+]</color>");
+                if (MutationSystem.HasElementalCoating) parts.Add(vi ? "<color=#FF8833>[KIẾM+]</color>" : "<color=#FF8833>[BLADE+]</color>");
                 mutationsTxt.text = string.Join(" ", parts);
             }
         }
@@ -787,16 +836,39 @@ public class ProCombatHUD : MonoBehaviour
             if (cursed && curseBannerTxt != null)
             {
                 float pulse = 0.7f + 0.3f * Mathf.Sin(Time.unscaledTime * 8f);
-                curseBannerTxt.text = $"CURSED: {CurseSystem.CurseKillsRemaining} KILLS  (x2.5 DMG TAKEN)";
+                curseBannerTxt.text = vi
+                    ? $"BỊ NGUYỀN: CÒN {CurseSystem.CurseKillsRemaining} QUÁI  (x2.5 SÁT THƯƠNG)"
+                    : $"CURSED: {CurseSystem.CurseKillsRemaining} KILLS  (x2.5 DMG TAKEN)";
                 curseBannerTxt.color = new Color(1f, 0.38f * pulse, 1f, 1f);
             }
         }
     }
 
+    public static void RegisterCustomBoss(Map2MinotaurBoss boss)
+    {
+        activeMinotaurBoss = boss;
+        if (instance != null && instance.bossBarRoot != null)
+        {
+            instance.bossTrailAmount = 1f;
+            instance.bossBarRoot.SetActive(true);
+        }
+    }
+
+    public static void UnregisterCustomBoss(Map2MinotaurBoss boss)
+    {
+        if (activeMinotaurBoss == boss) activeMinotaurBoss = null;
+        if (instance != null && instance.bossBarRoot != null && activeBoss == null && activeMinotaurBoss == null)
+            instance.bossBarRoot.SetActive(false);
+    }
+
     private void UpdateBossBar()
     {
         if (bossBarRoot == null) return;
-        if (activeBoss == null || !activeBoss.IsAlive)
+
+        bool hasPatrolBoss = activeBoss != null && activeBoss.IsAlive;
+        bool hasMinoBoss = activeMinotaurBoss != null && activeMinotaurBoss.IsAlive;
+
+        if (!hasPatrolBoss && !hasMinoBoss)
         {
             if (bossBarRoot.activeSelf) bossBarRoot.SetActive(false);
             return;
@@ -804,7 +876,23 @@ public class ProCombatHUD : MonoBehaviour
 
         if (!bossBarRoot.activeSelf) bossBarRoot.SetActive(true);
 
-        float ratio = activeBoss.MaxHealth > 0f ? Mathf.Clamp01(activeBoss.CurrentHp / activeBoss.MaxHealth) : 0f;
+        float ratio;
+        string titleText;
+        if (hasMinoBoss)
+        {
+            ratio = activeMinotaurBoss.MaxHealth > 0f ? Mathf.Clamp01(activeMinotaurBoss.CurrentHp / activeMinotaurBoss.MaxHealth) : 0f;
+            titleText = activeMinotaurBoss.IsPhase2
+                ? $"{activeMinotaurBoss.BossTitle} - <color=#FF6B4A>PHASE II: BLOODRAGE</color>"
+                : activeMinotaurBoss.BossTitle;
+        }
+        else
+        {
+            ratio = activeBoss.MaxHealth > 0f ? Mathf.Clamp01(activeBoss.CurrentHp / activeBoss.MaxHealth) : 0f;
+            titleText = activeBoss.IsPhase2
+                ? $"{activeBoss.BossTitle} - <color=#86E8FF>PHASE II: ABSOLUTE ZERO</color>"
+                : activeBoss.BossTitle;
+        }
+
         bossTrailAmount = Mathf.Lerp(bossTrailAmount, ratio, Time.deltaTime * 3.5f);
 
         if (bossHpFill != null)
@@ -813,12 +901,7 @@ public class ProCombatHUD : MonoBehaviour
             bossHpFill.color = Color.white;
         }
         if (bossTrailFill != null) bossTrailFill.fillAmount = bossTrailAmount;
-        if (bossNameTxt != null)
-        {
-            bossNameTxt.text = activeBoss.IsPhase2
-                ? $"{activeBoss.BossTitle} - <color=#86E8FF>PHASE II: ABSOLUTE ZERO</color>"
-                : activeBoss.BossTitle;
-        }
+        if (bossNameTxt != null) bossNameTxt.text = titleText;
     }
 
     private GameObject CreatePanel(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 pos, Vector2 size, Color color)

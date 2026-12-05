@@ -2,8 +2,8 @@ using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Four readable ice attacks adapted from the PixelFX effect timings:
-/// Frost Nova, Ice Spikes, Icicle Fall and Blizzard Vortex.
+/// Three grounded ice attacks adapted from the PixelFX effect timings:
+/// Frost Nova, Ice Spikes, and Blizzard Vortex (Icicle Fall removed).
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class FrostGuardianIceSkills : MonoBehaviour
@@ -25,15 +25,15 @@ public sealed class FrostGuardianIceSkills : MonoBehaviour
     public IEnumerator CastRandomSkill()
     {
         if (player == null) yield break;
-        int skill = Random.Range(0, 4);
-        if (skill == previousSkill) skill = (skill + 1) % 4;
+        // Chỉ dùng 3 skill băng dưới mặt đất (đã bỏ skill băng rơi từ trên cao IcicleFall)
+        int skill = Random.Range(0, 3);
+        if (skill == previousSkill) skill = (skill + 1) % 3;
         previousSkill = skill;
 
         switch (skill)
         {
             case 0: yield return FrostNova(); break;
             case 1: yield return IceSpikes(); break;
-            case 2: yield return IcicleFall(); break;
             default: yield return BlizzardVortex(); break;
         }
     }
@@ -112,36 +112,6 @@ public sealed class FrostGuardianIceSkills : MonoBehaviour
         bool insideLane = Mathf.Sign(delta.x) == direction && Mathf.Abs(delta.x) <= 9.6f && Mathf.Abs(delta.y) <= 3.2f;
         if (insideLane) DamagePlayer(damage * 1.25f, origin);
         yield return new WaitForSeconds(1.0f);
-    }
-
-    private IEnumerator IcicleFall()
-    {
-        // Thả 1 lần 3 cột băng từ trên cao (qua đầu Boss), rơi TUẦN TỰ từng cái một (cách nhau 0.38s) — không hiện tên skill
-        const float icicleScale = 1.35f;
-        for (int i = 0; i < 3; i++)
-        {
-            if (!CanContinue()) yield break;
-            float spread = (i - 1) * 1.6f; // hơi giãn nhẹ hoặc bám theo vị trí người chơi từng nhịp
-            Vector3 groundTarget = SnapToGround(new Vector3(player.position.x + spread * 0.45f, player.position.y, 0f));
-            StartCoroutine(DropSingleIcicle(groundTarget, icicleScale));
-            yield return new WaitForSeconds(0.38f);
-        }
-        yield return new WaitForSeconds(1.15f);
-    }
-
-    private IEnumerator DropSingleIcicle(Vector3 groundTarget, float scale)
-    {
-        // Vòng cảnh báo nhỏ trên mặt sàn + sinh hiệu ứng băng trên cao (GetOriginOffset đẩy lên cao qua đầu Boss)
-        CombatVFX.SpawnShockwave(groundTarget + Vector3.up * 0.15f, new Color(0.55f, 0.92f, 1f, 0.8f), 0.16f, 2.4f, 0.52f);
-        BossIceFxPlayer.Spawn("icicle-fall", groundTarget, bossRenderer, false, -1f, scale);
-
-        yield return new WaitForSeconds(0.95f);
-        if (!CanContinue()) yield break;
-        if (Mathf.Abs(player.position.x - groundTarget.x) <= 1.45f && Mathf.Abs(player.position.y - groundTarget.y) <= 4.2f)
-        {
-            DamagePlayer(damage * 1.1f, groundTarget);
-        }
-        CameraShake.Shake(0.22f);
     }
 
     private IEnumerator BlizzardVortex()

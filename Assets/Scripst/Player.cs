@@ -21,7 +21,6 @@ public class Player : MonoBehaviour
     private bool isGround = true;
     [SerializeField] private LayerMask groundLayer;
     [SerializeField] private Transform groundCheck;
-    [SerializeField] private float distancePoint = 1f;
     private bool jumpPressed = false;
     [SerializeField] private float maxHealth = 3f;
     [SerializeField] private float attackCooldown = 0.5f;
@@ -538,7 +537,22 @@ public class Player : MonoBehaviour
             ? (Vector2)attackPoint.position
             : (Vector2)transform.position + new Vector2((facingRight ? 1f : -1f) * 1.15f, 1.0f);
 
-        Collider2D[] hits = Physics2D.OverlapCircleAll(origin, radius, LayerPlayer);
+        Collider2D[] layerHits = Physics2D.OverlapCircleAll(origin, radius, LayerPlayer);
+        // Also scan all layers for Map 2 Fantasy Monsters / Flying Eyes / Minotaur Boss so layer mismatch never blocks melee hits
+        Collider2D[] allHits = Physics2D.OverlapCircleAll(origin, radius + 0.45f);
+        var hits = new List<Collider2D>(layerHits.Length + 4);
+        hits.AddRange(layerHits);
+        for (int i = 0; i < allHits.Length; i++)
+        {
+            var c = allHits[i];
+            if (c == null) continue;
+            if (c.GetComponentInParent<Map2MinotaurBoss>() != null ||
+                c.GetComponentInParent<Map2FantasyMonster>() != null ||
+                c.GetComponentInParent<Map2FlyingEye>() != null)
+            {
+                hits.Add(c);
+            }
+        }
         var done = new HashSet<GameObject>();
 
         foreach (var h in hits)
@@ -583,12 +597,39 @@ public class Player : MonoBehaviour
                 }
                 else
                 {
-                    var dmgable = root.GetComponent<IDamageable>();
-                    if (dmgable != null)
+                    var fm = root.GetComponent<Map2FantasyMonster>();
+                    if (fm != null && fm.IsAlive)
                     {
-                        dmgable.TakeDamage(finalDmg, root.transform.position);
-                        DamagePopup.Spawn(root.transform.position + Vector3.up * 0.7f, finalDmg, isCrit ? new Color(1f, 0.85f, 0.2f) : Color.white, isCrit);
+                        fm.TakeDamageDirect(finalDmg, isCrit, fromPassive: false);
                         dealt = true;
+                    }
+                    else
+                    {
+                        var mino = root.GetComponent<Map2MinotaurBoss>();
+                        if (mino != null && mino.IsAlive)
+                        {
+                            mino.TakeDamageDirect(finalDmg, isCrit, fromPassive: false);
+                            dealt = true;
+                        }
+                        else
+                        {
+                            var fe = root.GetComponent<Map2FlyingEye>();
+                            if (fe != null && fe.IsAlive)
+                            {
+                                fe.TakeDamageDirect(finalDmg, isCrit, fromPassive: false);
+                                dealt = true;
+                            }
+                            else
+                            {
+                                var dmgable = root.GetComponent<IDamageable>();
+                                if (dmgable != null)
+                                {
+                                    dmgable.TakeDamage(finalDmg, root.transform.position);
+                                    DamagePopup.Spawn(root.transform.position + Vector3.up * 0.7f, finalDmg, isCrit ? new Color(1f, 0.85f, 0.2f) : Color.white, isCrit);
+                                    dealt = true;
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -621,7 +662,22 @@ public class Player : MonoBehaviour
         float radius = weapons != null ? weapons.Range : attackRadius;
 
         Vector2 origin = attackPoint != null ? (Vector2)attackPoint.position : (Vector2)transform.position;
-        Collider2D[] hits = Physics2D.OverlapCircleAll(origin, radius, LayerPlayer);
+        Collider2D[] layerHits = Physics2D.OverlapCircleAll(origin, radius, LayerPlayer);
+        // Also scan all layers for Map 2 Fantasy Monsters / Flying Eyes / Minotaur Boss so layer mismatch never blocks melee hits
+        Collider2D[] allHits = Physics2D.OverlapCircleAll(origin, radius + 0.45f);
+        var hits = new List<Collider2D>(layerHits.Length + 4);
+        hits.AddRange(layerHits);
+        for (int i = 0; i < allHits.Length; i++)
+        {
+            var c = allHits[i];
+            if (c == null) continue;
+            if (c.GetComponentInParent<Map2MinotaurBoss>() != null ||
+                c.GetComponentInParent<Map2FantasyMonster>() != null ||
+                c.GetComponentInParent<Map2FlyingEye>() != null)
+            {
+                hits.Add(c);
+            }
+        }
         var done = new HashSet<GameObject>();
 
         foreach (var h in hits)

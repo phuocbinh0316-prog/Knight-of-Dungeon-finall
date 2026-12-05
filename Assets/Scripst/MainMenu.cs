@@ -35,7 +35,7 @@ public class MainMenu : MonoBehaviour
     // ---------------- MAIN MENU ----------------
     public void PlayGame()
     {
-        SceneTransition.Load("map 1");
+        StoryIntroCutscene.PlayThenLoad("map 1");
     }
 
     public void PlayRun()

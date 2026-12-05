@@ -58,7 +58,9 @@ public class GameManager : MonoBehaviour
         {
             BringPanelToTopOverlay(gameOverUi);
             gameOverUi.SetActive(true);
+            HorrorUITheme.ApplyToAllScenePanels();
             GameFontManager.ApplyToAllInScene();
+            HorrorUITheme.ApplyGameEndPanel(gameOverUi);
         }
     }
 
@@ -113,7 +115,9 @@ public class GameManager : MonoBehaviour
         {
             BringPanelToTopOverlay(gameWinUi);
             gameWinUi.SetActive(true);
+            HorrorUITheme.ApplyToAllScenePanels();
             GameFontManager.ApplyToAllInScene();
+            HorrorUITheme.ApplyGameEndPanel(gameWinUi);
         }
     }
 

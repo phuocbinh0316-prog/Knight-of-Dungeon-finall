@@ -65,18 +65,22 @@ public class PowerScrollPickup : MonoBehaviour
         promptObj.transform.SetParent(transform);
         promptObj.transform.localPosition = new Vector3(0f, 2.45f, 0f);
 
+        bool vi = GameLocalization.IsVietnamese;
+
         var bgObj = new GameObject("PromptBg");
         bgObj.transform.SetParent(promptObj.transform);
         bgObj.transform.localPosition = Vector3.zero;
-        bgObj.transform.localScale = new Vector3(0.56f, 0.72f, 1f);
+        bgObj.transform.localScale = vi ? new Vector3(0.56f, 0.76f, 1f) : new Vector3(0.68f, 0.74f, 1f);
         var bgSr = bgObj.AddComponent<SpriteRenderer>();
         bgSr.sprite = GetPromptBadge();
         CombatVFX.ApplyVfxLayer(bgSr, 111);
 
         var tmp = promptObj.AddComponent<TextMeshPro>();
         GameFontManager.Apply(tmp);
-        tmp.text = "<color=#FBBF24><b>[F]</b></color> <color=#FFFFFF><b>POWER SCROLL</b></color>\n<size=78%><color=#FEF08A><b>(Choose 1 Power Path)</b></color></size>";
-        tmp.fontSize = 3.8f;
+        tmp.text = vi
+            ? "<color=#FBBF24><b>[F]</b></color> <color=#FFFFFF><b>CUỘN SỨC MẠNH</b></color>\n<size=80%><color=#FEF08A><b>(Chọn 1 Nhánh Sức Mạnh)</b></color></size>"
+            : "<color=#FBBF24><b>[F]</b></color> <color=#FFFFFF><b>POWER SCROLL</b></color>\n<size=80%><color=#FEF08A><b>(Choose 1 Power Path)</b></color></size>";
+        tmp.fontSize = vi ? 4.9f : 3.3f;
         tmp.fontStyle = FontStyles.Bold;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.color = Color.white;

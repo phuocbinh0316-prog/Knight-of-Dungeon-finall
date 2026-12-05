@@ -5,8 +5,10 @@ using UnityEngine.UI;
 using TMPro;
 
 /// <summary>
-/// Central font manager loading the Raster Forge pixel typeface (Basic Latin)
-/// from Assets/Resources/Fonts/RasterForge.ttf and applying it to all TMP and UI.Text elements.
+/// Central pixel font manager:
+/// - English mode: Raster Forge pixel typeface (Assets/Resources/Fonts/RasterForge.ttf)
+/// - Vietnamese mode: VT323 pixel typeface (Assets/Resources/Fonts/VT323-Regular.ttf) with full Vietnamese diacritics!
+/// Automatically switches fonts across all TMP_Text and UI.Text whenever the language changes or a scene loads.
 /// </summary>
 public static class GameFontManager
 {
@@ -15,21 +17,88 @@ public static class GameFontManager
         "ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`" +
         "abcdefghijklmnopqrstuvwxyz{|}~";
 
-    private static Font cachedFont;
-    private static TMP_FontAsset cachedTmpFont;
-    private static bool hookedSceneLoad;
+    private const string VietnameseChars =
+        "ÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝàáâãèéêìíòóôõùúý" +
+        "ĂăĐđĨĩŨũƠơƯư" +
+        "ẠạẢảẤấẦầẨẩẪẫẬậẮắẰằẲẳẴẵẶặ" +
+        "ẸẹẺẻẼẽẾếỀềỂểỄễỆệỈỉỊị" +
+        "ỌọỎỏỐốỒồỔổỖỗỘộỚớỜờỞởỠỡỢợ" +
+        "ỤụỦủỨứỪừỬửỮữỰựỲỳỴỵỶỷỸỹ—–";
+
+    private static Font cachedLatinFont;
+    private static Font cachedViFont;
+    private static TMP_FontAsset cachedLatinTmpFont;
+    private static TMP_FontAsset cachedViTmpFont;
+    private static bool hooked;
 
     public static Font PixelFont
     {
         get
         {
-            if (cachedFont == null)
+            if (GameLocalization.IsVietnamese)
             {
-                cachedFont = Resources.Load<Font>("Fonts/RasterForge");
-                if (cachedFont == null)
-                    cachedFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                var vi = VietnameseFont;
+                if (vi != null) return vi;
             }
-            return cachedFont;
+            return LatinFont;
+        }
+    }
+
+    public static Font LatinFont
+    {
+        get
+        {
+            if (cachedLatinFont == null)
+            {
+                cachedLatinFont = Resources.Load<Font>("Fonts/RasterForge");
+                if (cachedLatinFont == null)
+                    cachedLatinFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            }
+            return cachedLatinFont;
+        }
+    }
+
+    public static Font VietnameseFont
+    {
+        get
+        {
+            if (cachedViFont == null)
+                cachedViFont = Resources.Load<Font>("Fonts/VT323-Regular");
+            return cachedViFont;
+        }
+    }
+
+    public static TMP_FontAsset VietnameseTMPFont
+    {
+        get
+        {
+            if (cachedViTmpFont == null)
+            {
+                Font vf = VietnameseFont;
+                if (vf != null)
+                {
+                    cachedViTmpFont = TMP_FontAsset.CreateFontAsset(vf, 64, 6, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024);
+                    if (cachedViTmpFont != null)
+                    {
+                        cachedViTmpFont.name = "VT323_Vietnamese_TMP";
+                        cachedViTmpFont.atlasPopulationMode = AtlasPopulationMode.Dynamic;
+                        cachedViTmpFont.hideFlags = HideFlags.DontUnloadUnusedAsset;
+                        if (cachedViTmpFont.material != null)
+                            cachedViTmpFont.material.hideFlags = HideFlags.DontUnloadUnusedAsset;
+
+                        cachedViTmpFont.TryAddCharacters(BasicLatinChars + VietnameseChars, out _);
+
+                        var fallback = TMP_Settings.defaultFontAsset;
+                        if (fallback != null && fallback != cachedViTmpFont)
+                        {
+                            if (cachedViTmpFont.fallbackFontAssetTable == null)
+                                cachedViTmpFont.fallbackFontAssetTable = new List<TMP_FontAsset>();
+                            cachedViTmpFont.fallbackFontAssetTable.Add(fallback);
+                        }
+                    }
+                }
+            }
+            return cachedViTmpFont;
         }
     }
 
@@ -37,55 +106,81 @@ public static class GameFontManager
     {
         get
         {
-            if (cachedTmpFont == null)
+            if (GameLocalization.IsVietnamese)
             {
-                // Prefer the persistent TMP_FontAsset created by RasterForgeEditorApplier (if present)
-                cachedTmpFont = Resources.Load<TMP_FontAsset>("Fonts/RasterForge_TMP");
-                if (cachedTmpFont != null && cachedTmpFont.material != null)
-                    return cachedTmpFont;
+                var viTmp = VietnameseTMPFont;
+                if (viTmp != null && viTmp.material != null)
+                    return viTmp;
+            }
 
-                Font f = PixelFont;
-                if (f != null)
+            if (cachedLatinTmpFont == null)
+            {
+                cachedLatinTmpFont = Resources.Load<TMP_FontAsset>("Fonts/RasterForge_TMP");
+                if (cachedLatinTmpFont == null || cachedLatinTmpFont.material == null)
                 {
-                    cachedTmpFont = TMP_FontAsset.CreateFontAsset(f);
-                    if (cachedTmpFont != null)
+                    Font f = LatinFont;
+                    if (f != null)
                     {
-                        cachedTmpFont.name = "RasterForge_BasicLatin_TMP";
-                        cachedTmpFont.atlasPopulationMode = AtlasPopulationMode.Dynamic;
-                        cachedTmpFont.hideFlags = HideFlags.DontUnloadUnusedAsset;
-                        if (cachedTmpFont.material != null)
-                            cachedTmpFont.material.hideFlags = HideFlags.DontUnloadUnusedAsset;
-
-                        // Pre-populate the Basic Latin (0x20-0x7E) glyph set
-                        cachedTmpFont.TryAddCharacters(BasicLatinChars, out _);
-
-                        // Keep default TMP font as fallback for any unexpected characters
-                        var fallback = TMP_Settings.defaultFontAsset;
-                        if (fallback != null && fallback != cachedTmpFont)
+                        cachedLatinTmpFont = TMP_FontAsset.CreateFontAsset(f);
+                        if (cachedLatinTmpFont != null)
                         {
-                            if (cachedTmpFont.fallbackFontAssetTable == null)
-                                cachedTmpFont.fallbackFontAssetTable = new List<TMP_FontAsset>();
-                            cachedTmpFont.fallbackFontAssetTable.Add(fallback);
+                            cachedLatinTmpFont.name = "RasterForge_BasicLatin_TMP";
+                            cachedLatinTmpFont.atlasPopulationMode = AtlasPopulationMode.Dynamic;
+                            cachedLatinTmpFont.hideFlags = HideFlags.DontUnloadUnusedAsset;
+                            if (cachedLatinTmpFont.material != null)
+                                cachedLatinTmpFont.material.hideFlags = HideFlags.DontUnloadUnusedAsset;
+                            cachedLatinTmpFont.TryAddCharacters(BasicLatinChars, out _);
                         }
                     }
                 }
+
+                // Always add VT323 Vietnamese TMP as first fallback on RasterForge so accented chars never show missing boxes
+                if (cachedLatinTmpFont != null)
+                {
+                    if (cachedLatinTmpFont.fallbackFontAssetTable == null)
+                        cachedLatinTmpFont.fallbackFontAssetTable = new List<TMP_FontAsset>();
+
+                    var viFallback = VietnameseTMPFont;
+                    if (viFallback != null && !cachedLatinTmpFont.fallbackFontAssetTable.Contains(viFallback))
+                        cachedLatinTmpFont.fallbackFontAssetTable.Insert(0, viFallback);
+
+                    var defFallback = TMP_Settings.defaultFontAsset;
+                    if (defFallback != null && defFallback != cachedLatinTmpFont && !cachedLatinTmpFont.fallbackFontAssetTable.Contains(defFallback))
+                        cachedLatinTmpFont.fallbackFontAssetTable.Add(defFallback);
+                }
             }
-            return cachedTmpFont;
+            return cachedLatinTmpFont;
         }
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        cachedLatinFont = null;
+        cachedViFont = null;
+        cachedLatinTmpFont = null;
+        cachedViTmpFont = null;
+        hooked = false;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Init()
     {
-        if (!hookedSceneLoad)
+        if (!hooked)
         {
-            hookedSceneLoad = true;
+            hooked = true;
             SceneManager.sceneLoaded += OnSceneLoaded;
+            GameLocalization.OnLanguageChanged += OnLanguageChanged;
         }
         ApplyToAllInScene();
     }
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        ApplyToAllInScene();
+    }
+
+    private static void OnLanguageChanged(GameLanguage _)
     {
         ApplyToAllInScene();
     }
@@ -118,7 +213,10 @@ public static class GameFontManager
             var allTmp = Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             for (int i = 0; i < allTmp.Length; i++)
             {
-                if (allTmp[i] != null && allTmp[i].font != tmpFont)
+                if (allTmp[i] == null) continue;
+                // Keep the main English title logo in RasterForge
+                if (allTmp[i].gameObject.name == "GameName" && cachedLatinTmpFont != null) continue;
+                if (allTmp[i].font != tmpFont)
                     allTmp[i].font = tmpFont;
             }
         }

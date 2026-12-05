@@ -8,10 +8,8 @@ using UnityEngine;
 /// </summary>
 public class RallyAndFlask : MonoBehaviour
 {
-    [Header("Rally (Máu Cam)")]
-    [SerializeField] private float rallyHoldDuration = 2.8f;
+    [Header("Rally (Disabled)")]
     [SerializeField] private float rallyDecayRate = 1.6f; // máu/giây tụt dần sau khi hết thời gian giữ
-    [SerializeField] private float rallyRecoverRatio = 0.45f; // hồi 45% sát thương gây ra
 
     [Header("Health Flask (Bình Máu - Phím H)")]
     [SerializeField] private int baseMaxFlasks = 2;
@@ -58,28 +56,16 @@ public class RallyAndFlask : MonoBehaviour
         }
     }
 
-    /// <summary>Gọi khi Player nhận sát thương: tích phần máu mất vào bể Máu Cam.</summary>
+    /// <summary>Tắt hồi máu Rally khi đánh thường (chỉ hồi máu qua Bình Máu [R] hoặc lõi nâng cấp Vampiric).</summary>
     public void OnPlayerDamaged(float damageTaken)
     {
-        if (damageTaken <= 0f || player == null) return;
-        RallyPool = Mathf.Min(player.MaxHealth - player.CurrentHp, RallyPool + damageTaken);
-        rallyHoldTimer = rallyHoldDuration;
+        RallyPool = 0f;
     }
 
-    /// <summary>Gọi khi Player đánh trúng quái: hồi lại Máu Cam thành máu thật.</summary>
+    /// <summary>Đòn đánh thường không tự hồi máu khi không có lõi nâng cấp.</summary>
     public void OnPlayerDealtDamage(float damageDealt)
     {
-        if (RallyPool <= 0.01f || player == null || damageDealt <= 0f) return;
-        if (player.CurrentHp <= 0f) return;
-
-        float recover = Mathf.Min(RallyPool, damageDealt * rallyRecoverRatio);
-        if (recover > 0.05f)
-        {
-            RallyPool = Mathf.Max(0f, RallyPool - recover);
-            player.Heal(recover);
-            DamagePopup.SpawnText(transform.position + Vector3.up * 0.5f, $"+{recover:0.#}", new Color(1f, 0.65f, 0.15f), 5.5f);
-            CombatVFX.SpawnBurst(transform.position, new Color(1f, 0.65f, 0.15f, 0.9f), 5, 1.5f, 3.5f, 0.16f, 0.3f, 2f);
-        }
+        // Intentionally disabled: player only heals via Health Flask [R] or explicit healing mutations/upgrades.
     }
 
     public bool TryUseFlask()

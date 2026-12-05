@@ -199,35 +199,57 @@ public class MutationSystem : MonoBehaviour
         }
     }
 
-    public static string GetShortName(MutationType t) => t switch
+    public static string GetShortName(MutationType t)
     {
-        MutationType.FrostDash => "FROST DASH",
-        MutationType.ChainLightning => "LIGHTNING",
-        MutationType.VampiricCrit => "VAMPIRIC",
-        MutationType.ComboFrenzy => "FRENZY",
-        MutationType.Berserker => "BERSERKER",
-        _ => t.ToString()
-    };
+        bool vi = GameLocalization.IsVietnamese;
+        return t switch
+        {
+            MutationType.FrostDash => vi ? "LƯỚT BĂNG" : "FROST DASH",
+            MutationType.ChainLightning => vi ? "SÉT LAN" : "LIGHTNING",
+            MutationType.VampiricCrit => vi ? "HÚT MÁU" : "VAMPIRIC",
+            MutationType.ComboFrenzy => vi ? "CUỒNG CÔNG" : "FRENZY",
+            MutationType.Berserker => vi ? "CUỒNG NỘ" : "BERSERKER",
+            _ => t.ToString()
+        };
+    }
 
-    public static string GetStatLine(MutationType t) => t switch
+    public static string GetStatLine(MutationType t)
     {
-        MutationType.FrostDash => "Frost on Dash\nFrost 3.2s + 45% Slow",
-        MutationType.ChainLightning => "Chain Lightning on Crit\n60% DMG to 2 Targets",
-        MutationType.VampiricCrit => "Lifesteal Finisher\n+1 HP per Crit / Status Kill",
-        MutationType.ComboFrenzy => "Combo Stacks (Max 5)\n+50% DMG & +40% Atk Speed",
-        MutationType.Berserker => "Low HP Fury (<=45%)\n+45% DMG & 100% CRIT",
-        _ => ""
-    };
+        bool vi = GameLocalization.IsVietnamese;
+        return t switch
+        {
+            MutationType.FrostDash => vi ? "Đóng Băng Khi Lướt\nBăng 3.2s + Chậm 45%" : "Frost on Dash\nFrost 3.2s + 45% Slow",
+            MutationType.ChainLightning => vi ? "Sét Lan Khi Chí Mạng\n60% Sát Thương 2 Quái" : "Chain Lightning on Crit\n60% DMG to 2 Targets",
+            MutationType.VampiricCrit => vi ? "Kết Liễu Hút Máu\n+1 HP Mỗi Mạng Crit" : "Lifesteal Finisher\n+1 HP per Crit / Status Kill",
+            MutationType.ComboFrenzy => vi ? "Tích Tầng (Tối Đa 5)\n+50% DMG & +40% Tốc Đánh" : "Combo Stacks (Max 5)\n+50% DMG & +40% Atk Speed",
+            MutationType.Berserker => vi ? "Cuồng Nộ Máu <= 45%\n+45% DMG & 100% CRIT" : "Low HP Fury (<=45%)\n+45% DMG & 100% CRIT",
+            _ => ""
+        };
+    }
 
-    public static string GetDescription(MutationType t) => t switch
+    public static string GetDescription(MutationType t)
     {
-        MutationType.FrostDash => "- Dashing through enemies freezes them behind you.\n- Pairs strongly with Backstab Crit & Synergy (+40%).",
-        MutationType.ChainLightning => "- Every Critical Hit chains lightning to 2 nearby enemies.\n- Clears crowds rapidly with 3-hit combos.",
-        MutationType.VampiricCrit => "- Killing enemies with Crits or Burn/Bleed/Frost restores +1 HP.",
-        MutationType.ComboFrenzy => "- Each hit builds 1 Frenzy stack for 3.5 seconds.\n- Keep attacking continuously to slash at blazing speed.",
-        MutationType.Berserker => "- Below 45% HP, all attacks become guaranteed Crits with +45% damage.",
-        _ => ""
-    };
+        bool vi = GameLocalization.IsVietnamese;
+        return t switch
+        {
+            MutationType.FrostDash => vi
+                ? "- Lướt xuyên qua quái sẽ đóng băng chúng phía sau lưng.\n- Kết hợp cực mạnh với Đánh Lén & Sát Thương Cộng Hưởng (+40%)."
+                : "- Dashing through enemies freezes them behind you.\n- Pairs strongly with Backstab Crit & Synergy (+40%).",
+            MutationType.ChainLightning => vi
+                ? "- Mỗi đòn Chí Mạng phóng tia sét lan sang 2 quái gần nhất.\n- Quét đám đông cực nhanh với chuỗi chém liên hoàn."
+                : "- Every Critical Hit chains lightning to 2 nearby enemies.\n- Clears crowds rapidly with 3-hit combos.",
+            MutationType.VampiricCrit => vi
+                ? "- Hạ gục quái bằng Chí Mạng hoặc hiệu ứng Cháy/Băng hồi ngay +1 HP."
+                : "- Killing enemies with Crits or Burn/Bleed/Frost restores +1 HP.",
+            MutationType.ComboFrenzy => vi
+                ? "- Mỗi đòn trúng tích 1 tầng Cuồng Công trong 3.5 giây.\n- Đánh liên tục để chém với tốc độ cực nhanh."
+                : "- Each hit builds 1 Frenzy stack for 3.5 seconds.\n- Keep attacking continuously to slash at blazing speed.",
+            MutationType.Berserker => vi
+                ? "- Khi máu dưới 45%, mọi đòn đánh đều thành Chí Mạng với +45% sát thương."
+                : "- Below 45% HP, all attacks become guaranteed Crits with +45% damage.",
+            _ => ""
+        };
+    }
 
     public static Color GetColor(MutationType t) => t switch
     {
@@ -243,6 +265,7 @@ public class MutationSystem : MonoBehaviour
 
     private GameObject pickerRoot;
     private TextMeshProUGUI pickerTitleTxt;
+    private TextMeshProUGUI pickerSubTxt;
     private readonly List<MutationType> currentChoices = new List<MutationType>();
     private readonly List<GameObject> cardObjects = new List<GameObject>();
 
@@ -281,11 +304,11 @@ public class MutationSystem : MonoBehaviour
         bg.color = new Color(0.04f, 0.03f, 0.09f, 0.88f);
         StretchFill(bg.rectTransform);
 
-        pickerTitleTxt = CreateFittedText(pickerRoot.transform, "MUTATION RELIC UNLOCKED!", 22, 34, new Color(0.84f, 0.54f, 1f), TextAlignmentOptions.Center);
-        SetCenterBox(pickerTitleTxt.rectTransform, new Vector2(0, 210), new Vector2(920, 48));
+        pickerTitleTxt = CreateFittedText(pickerRoot.transform, "MUTATION RELIC UNLOCKED!", 28, 42, new Color(0.84f, 0.54f, 1f), TextAlignmentOptions.Center);
+        SetCenterBox(pickerTitleTxt.rectTransform, new Vector2(0, 242), new Vector2(980, 54));
 
-        var sub = CreateFittedText(pickerRoot.transform, "Choose 1 Mutation Relic - Click or Press [1] [2] [3] ([ESC] Skip)", 13, 17, new Color(0.8f, 0.84f, 0.94f), TextAlignmentOptions.Center);
-        SetCenterBox(sub.rectTransform, new Vector2(0, 170), new Vector2(920, 28));
+        pickerSubTxt = CreateFittedText(pickerRoot.transform, "Choose 1 Mutation Relic - Click or Press [1] [2] [3] ([ESC] Skip)", 16, 22, new Color(0.8f, 0.84f, 0.94f), TextAlignmentOptions.Center);
+        SetCenterBox(pickerSubTxt.rectTransform, new Vector2(0, 198), new Vector2(980, 32));
 
         pickerRoot.SetActive(false);
     }
@@ -318,32 +341,38 @@ public class MutationSystem : MonoBehaviour
         foreach (var c in cardObjects) if (c != null) Destroy(c);
         cardObjects.Clear();
 
-        float spacing = 315f;
+        float spacing = 312f;
         float startX = -(count - 1) * spacing * 0.5f;
         for (int i = 0; i < count; i++)
         {
             int idx = i;
             var mut = currentChoices[i];
-            var card = CreateMutationCard(pickerRoot.transform, new Vector2(startX + i * spacing, -18), idx + 1, mut, () => SelectChoice(idx));
+            var card = CreateMutationCard(pickerRoot.transform, new Vector2(startX + i * spacing, -24), idx + 1, mut, () => SelectChoice(idx));
             cardObjects.Add(card);
         }
 
         HitStop.Cancel();
         Time.timeScale = 0f;
-        if (pickerTitleTxt != null) pickerTitleTxt.text = title;
+        bool vi = GameLocalization.IsVietnamese;
+        if (pickerTitleTxt != null)
+            pickerTitleTxt.text = vi ? "KHO BÁU DI VẬT!" : title;
+        if (pickerSubTxt != null)
+            pickerSubTxt.text = vi
+                ? "Chọn 1 Di Vật - Click hoặc Bấm [1] [2] [3] ([ESC] Bỏ Qua)"
+                : "Choose 1 Mutation Relic - Click or Press [1] [2] [3] ([ESC] Skip)";
         pickerRoot.SetActive(true);
     }
 
     private GameObject CreateMutationCard(Transform parent, Vector2 pos, int keyNum, MutationType mut, Action onClick)
     {
         Color accent = GetColor(mut);
-        const float cardW = 292f;
-        const float cardH = 290f;
+        const float cardW = 290f;
+        const float cardH = 346f; // 58 Header + 72 Stat + 162 Body + 2 Divider + 52 Footer = 346px
 
         var card = new GameObject("MutCard_" + mut);
         card.transform.SetParent(parent, false);
         var cardImg = card.AddComponent<Image>();
-        cardImg.color = new Color(0.05f, 0.07f, 0.13f, 0.97f);
+        HorrorUITheme.ApplyPanel(cardImg, wide: false, tint: Color.Lerp(Color.white, accent, 0.14f));
         SetCenterBox(cardImg.rectTransform, pos, new Vector2(cardW, cardH));
 
         var outline = card.AddComponent<Outline>();
@@ -354,8 +383,8 @@ public class MutationSystem : MonoBehaviour
         var btn = card.AddComponent<Button>();
         btn.onClick.AddListener(() => onClick());
 
-        // Dải 1: Header
-        var header = CreateBand(card.transform, "Header", 0f, 54f, new Color(0.08f, 0.1f, 0.18f, 1f));
+        // Dải 1: Header (0..58)
+        var header = CreateBand(card.transform, "Header", 0f, 58f, new Color(0.08f, 0.1f, 0.18f, 1f));
         var badge = new GameObject("Badge");
         badge.transform.SetParent(header.transform, false);
         var bImg = badge.AddComponent<Image>();
@@ -364,35 +393,42 @@ public class MutationSystem : MonoBehaviour
         br.anchorMin = new Vector2(0, 0.5f);
         br.anchorMax = new Vector2(0, 0.5f);
         br.pivot = new Vector2(0, 0.5f);
-        br.anchoredPosition = new Vector2(10, 0);
+        br.anchoredPosition = new Vector2(12, 0);
         br.sizeDelta = new Vector2(36, 36);
         var bOut = badge.AddComponent<Outline>();
         bOut.effectColor = accent;
         bOut.effectDistance = new Vector2(1.5f, -1.5f);
 
-        var kTxt = CreateFittedText(badge.transform, keyNum.ToString(), 16, 22, Color.white, TextAlignmentOptions.Center);
+        var kTxt = CreateFittedText(badge.transform, keyNum.ToString(), 18, 24, Color.white, TextAlignmentOptions.Center);
         StretchFill(kTxt.rectTransform, 2, 2, 2, 2);
 
-        var tTxt = CreateFittedText(header.transform, GetShortName(mut), 16, 21, Color.Lerp(accent, Color.white, 0.35f), TextAlignmentOptions.Left);
-        StretchFill(tTxt.rectTransform, 58, 12, 6, 6);
+        var tTxt = CreateFittedText(header.transform, GetShortName(mut), 18, 26, Color.Lerp(accent, Color.white, 0.35f), TextAlignmentOptions.Left);
+        tTxt.textWrappingMode = TextWrappingModes.NoWrap;
+        StretchFill(tTxt.rectTransform, 58, 10, 6, 6);
 
-        // Dải 2: Stat Strip
-        var statBand = CreateBand(card.transform, "StatBand", 54f, 58f, new Color(accent.r * 0.32f, accent.g * 0.28f, accent.b * 0.38f, 0.95f));
-        var sTxt = CreateFittedText(statBand.transform, GetStatLine(mut), 12, 15.5f, Color.white, TextAlignmentOptions.Left);
+        // Dải 2: Stat Strip (58..130)
+        var statBand = CreateBand(card.transform, "StatBand", 58f, 72f, new Color(accent.r * 0.32f, accent.g * 0.28f, accent.b * 0.38f, 0.95f));
+        var sTxt = CreateFittedText(statBand.transform, GetStatLine(mut), 14f, 19.5f, Color.white, TextAlignmentOptions.Left);
         StretchFill(sTxt.rectTransform, 14, 14, 6, 6);
 
-        // Dải 3: Mô tả
-        var body = CreateBand(card.transform, "Body", 112f, 134f, new Color(0.04f, 0.06f, 0.11f, 1f));
-        var dTxt = CreateFittedText(body.transform, GetDescription(mut), 11, 14.5f, new Color(0.86f, 0.9f, 0.96f), TextAlignmentOptions.TopLeft);
+        // Dải 3: Mô tả (130..292)
+        var body = CreateBand(card.transform, "Body", 130f, 162f, new Color(0.04f, 0.06f, 0.11f, 1f));
+        var dTxt = CreateFittedText(body.transform, GetDescription(mut), 14f, 19f, new Color(0.90f, 0.93f, 0.98f), TextAlignmentOptions.TopLeft);
         StretchFill(dTxt.rectTransform, 14, 14, 10, 8);
 
-        CreateBand(card.transform, "Divider", 246f, 2f, new Color(accent.r, accent.g, accent.b, 0.55f));
+        CreateBand(card.transform, "Divider", 292f, 2f, new Color(accent.r, accent.g, accent.b, 0.55f));
 
-        // Dải 4: Footer
-        var footer = CreateBand(card.transform, "Footer", 248f, 42f, new Color(accent.r * 0.22f, accent.g * 0.22f, accent.b * 0.28f, 1f));
-        string slotNote = ActiveMutations.Count >= MaxSlots ? "(Replace Old)" : $"Slot {ActiveMutations.Count + 1}/{MaxSlots}";
-        var fTxt = CreateFittedText(footer.transform, $"EQUIP [{keyNum}] - {slotNote}", 11, 13.5f, Color.Lerp(accent, Color.white, 0.45f), TextAlignmentOptions.Center);
-        StretchFill(fTxt.rectTransform, 10, 10, 4, 4);
+        // Dải 4: Footer (294..346)
+        var footer = CreateBand(card.transform, "Footer", 294f, 52f, new Color(accent.r * 0.22f, accent.g * 0.22f, accent.b * 0.28f, 1f));
+        HorrorUITheme.ApplyButton(footer.GetComponent<Image>(), primaryRed: true, tint: Color.Lerp(Color.white, accent, 0.25f));
+        bool vi = GameLocalization.IsVietnamese;
+        string slotNote = ActiveMutations.Count >= MaxSlots
+            ? (vi ? "(THAY THẾ)" : "(REPLACE)")
+            : (vi ? $"Ô {ActiveMutations.Count + 1}/{MaxSlots}" : $"SLOT {ActiveMutations.Count + 1}/{MaxSlots}");
+        string footLabel = vi ? $"TRANG BỊ [{keyNum}] - {slotNote}" : $"EQUIP [{keyNum}] - {slotNote}";
+        var fTxt = CreateFittedText(footer.transform, footLabel, 13f, 18f, Color.Lerp(accent, Color.white, 0.45f), TextAlignmentOptions.Center);
+        fTxt.textWrappingMode = TextWrappingModes.NoWrap;
+        StretchFill(fTxt.rectTransform, 10, 10, 6, 6);
 
         return card;
     }

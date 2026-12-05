@@ -59,19 +59,23 @@ public class TreasureChest : MonoBehaviour
         promptObj.transform.SetParent(transform);
         promptObj.transform.localPosition = new Vector3(0f, 2.45f, 0f);
 
-        // Khung nền đen than viền vàng rộng rãi bao trọn toàn bộ chữ bên trong theo yêu cầu
+        bool vi = GameLocalization.IsVietnamese;
+
+        // Khung nền đen than viền vàng gọn gàng vừa khít với chữ (cân bằng riêng cho VT323 & RasterForge)
         var bgObj = new GameObject("PromptBg");
         bgObj.transform.SetParent(promptObj.transform);
         bgObj.transform.localPosition = Vector3.zero;
-        bgObj.transform.localScale = new Vector3(0.62f, 0.72f, 1f);
+        bgObj.transform.localScale = vi ? new Vector3(0.56f, 0.76f, 1f) : new Vector3(0.68f, 0.74f, 1f);
         var bgSr = bgObj.AddComponent<SpriteRenderer>();
         bgSr.sprite = GetPromptBadge();
         CombatVFX.ApplyVfxLayer(bgSr, 114);
 
         var tmp = promptObj.AddComponent<TextMeshPro>();
         GameFontManager.Apply(tmp);
-        tmp.text = "<color=#FFD700><b>[F]</b></color> <color=#FFFFFF><b>TREASURE CHEST</b></color>\n<size=78%><color=#FFE57F><b>(Gold + Random Loot)</b></color></size>";
-        tmp.fontSize = 3.7f;
+        tmp.text = vi
+            ? "<color=#FFD700><b>[F]</b></color> <color=#FFFFFF><b>RƯƠNG KHO BÁU</b></color>\n<size=80%><color=#FFE57F><b>(Vàng + Vật Phẩm Ngẫu Nhiên)</b></color></size>"
+            : "<color=#FFD700><b>[F]</b></color> <color=#FFFFFF><b>TREASURE CHEST</b></color>\n<size=80%><color=#FFE57F><b>(Gold + Random Loot)</b></color></size>";
+        tmp.fontSize = vi ? 4.9f : 3.3f;
         tmp.fontStyle = FontStyles.Bold;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.color = Color.white;

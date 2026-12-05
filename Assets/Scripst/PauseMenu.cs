@@ -29,9 +29,17 @@ public class PauseMenu : MonoBehaviour
 
     private void Update()
     {
-        // Cho phép bấm ESC để pause/resume
+        // Cho phép bấm ESC để pause/resume — bỏ qua khi đang mở Shop / Scroll / Mutation / Cursed UI
+        // hoặc ngay trong frame vừa dùng ESC để đóng Shop!
         if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            if (MerchantShopUI.IsOpen || Time.frameCount - MerchantShopUI.LastClosedFrame <= 1)
+                return;
+            if (ScrollUpgradeUI.IsOpen || MutationSystem.IsPickerOpen || CursedSkillUI.IsOpen)
+                return;
+
             TogglePause();
+        }
     }
 
     public void TogglePause()
@@ -49,7 +57,44 @@ public class PauseMenu : MonoBehaviour
         Time.timeScale = 0f;          // dừng gameplay
         AudioListener.pause = true;    // pause toàn bộ âm thanh
 
-        if (pausePanel) pausePanel.SetActive(true);
+        if (pausePanel)
+        {
+            EnsureTopOverlay(pausePanel, 610);
+            pausePanel.SetActive(true);
+        }
+    }
+
+    private static void EnsureTopOverlay(GameObject uiPanel, int sortOrder)
+    {
+        if (uiPanel == null) return;
+        var parentCanvas = uiPanel.GetComponentInParent<Canvas>(true);
+        if (parentCanvas != null && parentCanvas.renderMode == RenderMode.ScreenSpaceOverlay && parentCanvas.sortingOrder >= sortOrder)
+            return;
+
+        var overlayGo = new GameObject("TopOverlayCanvas_" + uiPanel.name);
+        var overlayCanvas = overlayGo.AddComponent<Canvas>();
+        overlayCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        overlayCanvas.sortingOrder = sortOrder;
+
+        var scaler = overlayGo.AddComponent<CanvasScaler>();
+        var srcScaler = parentCanvas != null ? parentCanvas.GetComponent<CanvasScaler>() : null;
+        if (srcScaler != null)
+        {
+            scaler.uiScaleMode = srcScaler.uiScaleMode;
+            scaler.referenceResolution = srcScaler.referenceResolution;
+            scaler.screenMatchMode = srcScaler.screenMatchMode;
+            scaler.matchWidthOrHeight = srcScaler.matchWidthOrHeight;
+            scaler.scaleFactor = srcScaler.scaleFactor;
+        }
+        else
+        {
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1280, 720);
+            scaler.matchWidthOrHeight = 0.5f;
+        }
+
+        overlayGo.AddComponent<GraphicRaycaster>();
+        uiPanel.transform.SetParent(overlayGo.transform, false);
     }
 
     public void Resume()

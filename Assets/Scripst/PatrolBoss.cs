@@ -98,7 +98,11 @@ public class PatrolBoss : MonoBehaviour
         if (!alive || player == null) return;
         UpdateHpBar();
 
+        float horizDist = Mathf.Abs(player.position.x - transform.position.x);
+        float vertDist = Mathf.Abs(player.position.y - transform.position.y);
         float playerDistance = Vector2.Distance(transform.position, player.position);
+        float meleeRange = Mathf.Max(retrieveDistance, 3.8f);
+
         if (!bossAwake)
         {
             if (!isAwakening && playerDistance <= awakeningDistance)
@@ -113,13 +117,26 @@ public class PatrolBoss : MonoBehaviour
         }
         if (isPerformingAction) return;
 
-        if (playerDistance <= attackRange && Time.time >= nextIceSkillTime && playerDistance > retrieveDistance * 0.8f)
+        // Khi người chơi ở gần trong tầm cận chiến -> dừng lại và tự động tung đòn đánh thường 1_atk (không đi qua đi lại!)
+        if (horizDist <= meleeRange && vertDist <= 4.5f)
+        {
+            FacePlayer();
+            frostAnimator.SetMoving(false);
+            if (Time.time >= nextMeleeTime)
+            {
+                StartCoroutine(MeleeRoutine());
+            }
+            return;
+        }
+
+        // Chỉ dùng skill băng khi người chơi ở tầm trung/xa ngoài tầm đánh thường
+        if (playerDistance <= attackRange && Time.time >= nextIceSkillTime && horizDist > meleeRange * 0.95f)
         {
             StartCoroutine(IceSkillRoutine());
             return;
         }
 
-        if (playerDistance <= attackRange) Chase();
+        if (playerDistance <= attackRange) Chase(meleeRange);
         else Patrol();
     }
 
@@ -153,22 +170,29 @@ public class PatrolBoss : MonoBehaviour
         return frostMultiplier * (IsPhase2 ? 1.25f : 1f);
     }
 
-    private void Chase()
+    private void Chase(float meleeRange)
     {
         FacePlayer();
-        float playerDistance = Vector2.Distance(transform.position, player.position);
-        if (playerDistance > retrieveDistance)
+        float horizDist = Mathf.Abs(player.position.x - transform.position.x);
+        float vertDist = Mathf.Abs(player.position.y - transform.position.y);
+
+        if (horizDist > meleeRange)
         {
             if (telegraph != null) telegraph.CancelWarning();
             bool hasGround = checkPoint == null || Physics2D.Raycast(checkPoint.position, Vector2.down, distance, layerMask);
             if (hasGround)
-                transform.position = Vector2.MoveTowards(transform.position, player.position, chaseSpeed * SpeedScale() * Time.deltaTime);
+            {
+                // Chỉ tiến theo trục X để không bị kéo lệch Y hay đi vượt qua nhân vật
+                Vector2 targetPos = new Vector2(player.position.x, transform.position.y);
+                transform.position = Vector2.MoveTowards(transform.position, targetPos, chaseSpeed * SpeedScale() * Time.deltaTime);
+            }
             frostAnimator.SetMoving(hasGround);
             return;
         }
 
         frostAnimator.SetMoving(false);
-        if (Time.time >= nextMeleeTime) StartCoroutine(MeleeRoutine());
+        if (vertDist <= 4.5f && Time.time >= nextMeleeTime)
+            StartCoroutine(MeleeRoutine());
     }
 
     private IEnumerator MeleeRoutine()
@@ -226,11 +250,31 @@ public class PatrolBoss : MonoBehaviour
 
     private void Attack()
     {
-        if (!alive || attackPoint == null) return;
-        Collider2D target = Physics2D.OverlapCircle(attackPoint.position, attackRadius, LayerPlayer);
-        var playerComponent = target != null ? target.GetComponent<Player>() : null;
-        if (playerComponent != null)
-            playerComponent.TakeDamageP(damageE * (IsPhase2 ? 1.25f : 1f), transform.position, gameObject);
+        if (!alive) return;
+        if (AudioManager.Instance != null) AudioManager.Instance.SFX_Attack();
+
+        Player hitPlayer = null;
+        if (attackPoint != null)
+        {
+            Collider2D target = Physics2D.OverlapCircle(attackPoint.position, Mathf.Max(attackRadius, 2.2f), LayerPlayer);
+            if (target != null) hitPlayer = target.GetComponentInParent<Player>();
+        }
+
+        // Fallback kiểm tra tầm cận chiến phía trước mặt Boss (tránh lỗi lệch Layer hoặc attackPoint)
+        if (hitPlayer == null && player != null)
+        {
+            float dx = player.position.x - transform.position.x;
+            float dy = Mathf.Abs(player.position.y - transform.position.y);
+            bool inFront = facingRight ? (dx >= -0.8f && dx <= 4.6f) : (dx <= 0.8f && dx >= -4.6f);
+            if (inFront && dy <= 3.8f)
+                hitPlayer = player.GetComponent<Player>();
+        }
+
+        if (hitPlayer != null)
+        {
+            hitPlayer.TakeDamageP(damageE * (IsPhase2 ? 1.25f : 1f), transform.position, gameObject);
+            CameraShake.Shake(0.24f);
+        }
     }
 
     public void Stun(float duration = 0.85f)

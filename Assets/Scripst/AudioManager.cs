@@ -52,6 +52,10 @@ public class AudioManager : MonoBehaviour
         }
         _instance = this;
         DontDestroyOnLoad(gameObject);
+
+        // Load saved volumes (default 50% = 0.5f matching the Setting slider middle position)
+        masterMusicVolume = PlayerPrefs.GetFloat(SettingsPanel.KEY_MUSIC, SettingsPanel.DefaultVolume);
+        masterSfxVolume = PlayerPrefs.GetFloat(SettingsPanel.KEY_SFX, SettingsPanel.DefaultVolume);
     }
 
     private void Start()

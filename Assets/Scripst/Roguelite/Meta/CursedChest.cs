@@ -88,18 +88,22 @@ public class CursedChest : MonoBehaviour
         promptObj.transform.SetParent(transform);
         promptObj.transform.localPosition = new Vector3(0f, 2.45f, 0f);
 
+        bool vi = GameLocalization.IsVietnamese;
+
         var bgObj = new GameObject("PromptBg");
         bgObj.transform.SetParent(promptObj.transform);
         bgObj.transform.localPosition = Vector3.zero;
-        bgObj.transform.localScale = new Vector3(0.66f, 0.72f, 1f);
+        bgObj.transform.localScale = vi ? new Vector3(0.56f, 0.76f, 1f) : new Vector3(0.76f, 0.74f, 1f);
         var bgSr = bgObj.AddComponent<SpriteRenderer>();
         bgSr.sprite = GetPromptBadge();
         CombatVFX.ApplyVfxLayer(bgSr, 114);
 
         var tmp = promptObj.AddComponent<TextMeshPro>();
         GameFontManager.Apply(tmp);
-        tmp.text = $"<color=#FF2A6D><b>[F]</b></color> <color=#FFFFFF><b>CURSED CHEST</b></color>\n<size=76%><color=#FFB2D9><b>(Cursed Passive Skill + {bonusGold}G)</b></color></size>";
-        tmp.fontSize = 3.6f;
+        tmp.text = vi
+            ? $"<color=#FF2A6D><b>[F]</b></color> <color=#FFFFFF><b>RƯƠNG BỊ NGUYỀN</b></color>\n<size=80%><color=#FFB2D9><b>(Kỹ Năng Bị Động + {bonusGold}G)</b></color></size>"
+            : $"<color=#FF2A6D><b>[F]</b></color> <color=#FFFFFF><b>CURSED CHEST</b></color>\n<size=80%><color=#FFB2D9><b>(Cursed Passive Skill + {bonusGold}G)</b></color></size>";
+        tmp.fontSize = vi ? 4.9f : 3.2f;
         tmp.fontStyle = FontStyles.Bold;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.color = Color.white;

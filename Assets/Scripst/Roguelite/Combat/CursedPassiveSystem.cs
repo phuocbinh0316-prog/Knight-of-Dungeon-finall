@@ -121,6 +121,58 @@ public static class CursedPassiveSystem
         return Catalog[0];
     }
 
+    public static string GetLocalizedName(CursedSkillId id)
+    {
+        if (!GameLocalization.IsVietnamese) return GetInfo(id).Name;
+        return id switch
+        {
+            CursedSkillId.StormCloud => "MÂY SÉT BỊ NGUYỀN",
+            CursedSkillId.HellfireOrbs => "CẦU LỬA ĐỊA NGỤC",
+            CursedSkillId.VoidBlades => "KIẾM HƯ KHÔNG",
+            CursedSkillId.FrostNova => "VÒNG BĂNG HỒN",
+            _ => GetInfo(id).Name
+        };
+    }
+
+    public static string GetLocalizedTag(CursedSkillId id)
+    {
+        if (!GameLocalization.IsVietnamese) return GetInfo(id).Tag;
+        return id switch
+        {
+            CursedSkillId.StormCloud => "MÂY GIẬT SÉT",
+            CursedSkillId.HellfireOrbs => "CẦU LỬA QUAY QUANH",
+            CursedSkillId.VoidBlades => "KIẾM BAY TRUY ĐUỔI",
+            CursedSkillId.FrostNova => "VÒNG BĂNG LÀM CHẬM",
+            _ => GetInfo(id).Tag
+        };
+    }
+
+    public static string GetLocalizedDescription(CursedSkillId id)
+    {
+        if (!GameLocalization.IsVietnamese) return GetInfo(id).Description;
+        return id switch
+        {
+            CursedSkillId.StormCloud => "- Triệu hồi mây sét bay phía trên đầu.\n- Tự động giật sét quái gần (25% choáng nhẹ).",
+            CursedSkillId.HellfireOrbs => "- Triệu hồi cầu lửa dung nham quay quanh người.\n- Thiêu đốt quái khi chạm và gây Cháy.",
+            CursedSkillId.VoidBlades => "- Triệu hồi kiếm bóng tối bay phía sau lưng.\n- Tự động khóa mục tiêu và đâm xuyên quái (35% Crit).",
+            CursedSkillId.FrostNova => "- Định kỳ kích nổ vòng băng bắn mảnh tinh thể.\n- Gây sát thương băng và làm chậm quái 45%.",
+            _ => GetInfo(id).Description
+        };
+    }
+
+    public static string GetLocalizedUpgradeHint(CursedSkillId id)
+    {
+        if (!GameLocalization.IsVietnamese) return GetInfo(id).UpgradeHint;
+        return id switch
+        {
+            CursedSkillId.StormCloud => "Sát thương cao hơn, hồi nhanh hơn & đánh đa mục tiêu ở Cấp 3!",
+            CursedSkillId.HellfireOrbs => "Cấp 1: 2 Cầu -> Cấp 2: 3 Cầu -> Cấp 3: 4 Cầu siêu nhanh!",
+            CursedSkillId.VoidBlades => "+1 kiếm truy đuổi mỗi cấp & sát thương cao hơn!",
+            CursedSkillId.FrostNova => "Hồi nhanh hơn, nhiều mảnh băng & sát thương cao hơn!",
+            _ => GetInfo(id).UpgradeHint
+        };
+    }
+
     public static void GrantOrUpgrade(CursedSkillId id)
     {
         int current = GetLevel(id);
@@ -587,6 +639,24 @@ public class CursedPassiveRunner : MonoBehaviour
             float d2 = (pb.transform.position - origin).sqrMagnitude;
             if (d2 <= sqrR) candidates.Add((pb.transform, d2));
         }
+        foreach (var fm in FindObjectsByType<Map2FantasyMonster>(FindObjectsSortMode.None))
+        {
+            if (fm == null || fm.IsDead) continue;
+            float d2 = (fm.transform.position - origin).sqrMagnitude;
+            if (d2 <= sqrR) candidates.Add((fm.transform, d2));
+        }
+        foreach (var mino in FindObjectsByType<Map2MinotaurBoss>(FindObjectsSortMode.None))
+        {
+            if (mino == null || !mino.IsAlive) continue;
+            float d2 = (mino.transform.position - origin).sqrMagnitude;
+            if (d2 <= sqrR) candidates.Add((mino.transform, d2));
+        }
+        foreach (var fe in FindObjectsByType<Map2FlyingEye>(FindObjectsSortMode.None))
+        {
+            if (fe == null || fe.IsDead) continue;
+            float d2 = (fe.transform.position - origin).sqrMagnitude;
+            if (d2 <= sqrR) candidates.Add((fe.transform, d2));
+        }
         foreach (var hp in FindObjectsByType<Health>(FindObjectsSortMode.None))
         {
             if (hp == null || hp.IsDead) continue;
@@ -619,6 +689,27 @@ public class CursedPassiveRunner : MonoBehaviour
         if (pb != null && pb.IsAlive)
         {
             pb.takeDamageE(finalDmg, false);
+            return;
+        }
+
+        var fm = target.GetComponent<Map2FantasyMonster>();
+        if (fm != null && fm.IsAlive)
+        {
+            fm.TakeDamageDirect(finalDmg, false, fromPassive: true);
+            return;
+        }
+
+        var mino = target.GetComponent<Map2MinotaurBoss>();
+        if (mino != null && mino.IsAlive)
+        {
+            mino.TakeDamageDirect(finalDmg, false, fromPassive: true);
+            return;
+        }
+
+        var fe = target.GetComponent<Map2FlyingEye>();
+        if (fe != null && fe.IsAlive)
+        {
+            fe.TakeDamageDirect(finalDmg, false, fromPassive: true);
             return;
         }
 

@@ -44,9 +44,11 @@ public class ScrollUpgradeUI : MonoBehaviour
 
     private GameObject panelRoot;
     private TextMeshProUGUI titleText;
-    private TextMeshProUGUI brutalityStatTxt;
-    private TextMeshProUGUI tacticsStatTxt;
-    private TextMeshProUGUI survivalStatTxt;
+    private TextMeshProUGUI subText;
+    private TextMeshProUGUI brutalityTitleTxt, tacticsTitleTxt, survivalTitleTxt;
+    private TextMeshProUGUI brutalityStatTxt, tacticsStatTxt, survivalStatTxt;
+    private TextMeshProUGUI brutalityDescTxt, tacticsDescTxt, survivalDescTxt;
+    private TextMeshProUGUI brutalityFootTxt, tacticsFootTxt, survivalFootTxt;
 
     public static void ResetRunStats()
     {
@@ -91,43 +93,41 @@ public class ScrollUpgradeUI : MonoBehaviour
         bg.color = new Color(0.04f, 0.04f, 0.09f, 0.88f);
         StretchFill(bg.rectTransform);
 
-        titleText = CreateFittedText(panelRoot.transform, "POWER SCROLL FOUND!", 22, 34, new Color(1f, 0.88f, 0.3f), TextAlignmentOptions.Center);
-        SetCenterBox(titleText.rectTransform, new Vector2(0, 210), new Vector2(920, 48));
+        titleText = CreateFittedText(panelRoot.transform, "POWER SCROLL FOUND!", 28, 42, new Color(1f, 0.88f, 0.3f), TextAlignmentOptions.Center);
+        SetCenterBox(titleText.rectTransform, new Vector2(0, 242), new Vector2(980, 54));
 
-        var sub = CreateFittedText(panelRoot.transform, "Choose 1 Power Path - Click or Press [1] [2] [3]", 13, 17, new Color(0.78f, 0.82f, 0.92f), TextAlignmentOptions.Center);
-        SetCenterBox(sub.rectTransform, new Vector2(0, 170), new Vector2(920, 28));
+        subText = CreateFittedText(panelRoot.transform, "Choose 1 Power Path - Click or Press [1] [2] [3]", 16, 22, new Color(0.78f, 0.82f, 0.92f), TextAlignmentOptions.Center);
+        SetCenterBox(subText.rectTransform, new Vector2(0, 198), new Vector2(980, 32));
 
-        // 3 Upgrade cards matching Fire Knight (J combo, K heavy, L special burn, U defend, Dash LeftShift, Flask R)
-        brutalityStatTxt = CreateDeadCellsCard(panelRoot.transform, new Vector2(-315, -18),
+        // 3 Upgrade cards matching Fire Knight (larger cards & text for crisp readability!)
+        CreateDeadCellsCard(panelRoot.transform, new Vector2(-312, -24),
             new Color(0.88f, 0.22f, 0.28f), "1", "BRUTALITY",
-            "Lv 0 -> 1\n+25% Melee Damage",
-            "- Boosts slashes [J], heavy [K], special [L] & Air Attacks.\n- Increases Critical Hit & Backstab damage.",
+            out brutalityTitleTxt, out brutalityStatTxt, out brutalityDescTxt, out brutalityFootTxt,
             () => Pick(ScrollStatType.Brutality));
 
-        tacticsStatTxt = CreateDeadCellsCard(panelRoot.transform, new Vector2(0, -18),
+        CreateDeadCellsCard(panelRoot.transform, new Vector2(0, -24),
             new Color(0.62f, 0.32f, 0.95f), "2", "TACTICS",
-            "Lv 0 -> 1\n-18% Dash CD & +25% Cursed Skill DMG",
-            "- Reduces Dash [LeftShift] cooldown for higher mobility.\n- Increases all Cursed Chest Passive Skill damage by +25%.",
+            out tacticsTitleTxt, out tacticsStatTxt, out tacticsDescTxt, out tacticsFootTxt,
             () => Pick(ScrollStatType.Tactics));
 
-        survivalStatTxt = CreateDeadCellsCard(panelRoot.transform, new Vector2(315, -18),
+        CreateDeadCellsCard(panelRoot.transform, new Vector2(312, -24),
             new Color(0.22f, 0.78f, 0.45f), "3", "SURVIVAL",
-            "Lv 0 -> 1\n+10 Max HP & +1 Health Flask",
-            "- Grants +10 Max HP and restores +1 Flask [R] charge.\n- Immediately heals 100% of your HP on selection.",
+            out survivalTitleTxt, out survivalStatTxt, out survivalDescTxt, out survivalFootTxt,
             () => Pick(ScrollStatType.Survival));
 
         panelRoot.SetActive(false);
     }
 
-    private TextMeshProUGUI CreateDeadCellsCard(Transform parent, Vector2 pos, Color accent, string keyTag, string title, string statSummary, string bodyDesc, Action onClick)
+    private void CreateDeadCellsCard(Transform parent, Vector2 pos, Color accent, string keyTag, string title,
+        out TextMeshProUGUI titleTxt, out TextMeshProUGUI statTxt, out TextMeshProUGUI descTxt, out TextMeshProUGUI footTxt, Action onClick)
     {
-        const float cardW = 292f;
-        const float cardH = 290f;
+        const float cardW = 290f;
+        const float cardH = 346f; // 58 Header + 72 Stat + 162 Body + 2 Divider + 52 Footer = 346px
 
         var card = new GameObject("ScrollCard_" + title);
         card.transform.SetParent(parent, false);
         var cardImg = card.AddComponent<Image>();
-        cardImg.color = new Color(0.05f, 0.07f, 0.13f, 0.97f);
+        HorrorUITheme.ApplyPanel(cardImg, wide: false, tint: Color.Lerp(Color.white, accent, 0.14f));
         SetCenterBox(cardImg.rectTransform, pos, new Vector2(cardW, cardH));
 
         // Viền mỏng sắc nét + Mask đảm bảo 100% chữ không bao giờ tràn ra ngoài thẻ!
@@ -143,9 +143,8 @@ public class ScrollUpgradeUI : MonoBehaviour
         btn.colors = cb;
         btn.onClick.AddListener(() => onClick());
 
-        // --- DẢI 1: HEADER (54px trên cùng) ---
-        var headerBand = CreateBand(card.transform, "HeaderBand", 0f, 54f, new Color(0.08f, 0.1f, 0.18f, 1f));
-        // Ô vuông biểu tượng số phím góc trái trên (giống khung icon ảnh 2)
+        // --- DẢI 1: HEADER (58px trên cùng) ---
+        var headerBand = CreateBand(card.transform, "HeaderBand", 0f, 58f, new Color(0.08f, 0.1f, 0.18f, 1f));
         var iconBox = new GameObject("KeyBadge");
         iconBox.transform.SetParent(headerBand.transform, false);
         var iconImg = iconBox.AddComponent<Image>();
@@ -154,37 +153,38 @@ public class ScrollUpgradeUI : MonoBehaviour
         ir.anchorMin = new Vector2(0, 0.5f);
         ir.anchorMax = new Vector2(0, 0.5f);
         ir.pivot = new Vector2(0, 0.5f);
-        ir.anchoredPosition = new Vector2(10, 0);
+        ir.anchoredPosition = new Vector2(12, 0);
         ir.sizeDelta = new Vector2(36, 36);
         var iOut = iconBox.AddComponent<Outline>();
         iOut.effectColor = accent;
         iOut.effectDistance = new Vector2(1.5f, -1.5f);
 
-        var keyTxt = CreateFittedText(iconBox.transform, keyTag, 16, 22, Color.white, TextAlignmentOptions.Center);
+        var keyTxt = CreateFittedText(iconBox.transform, keyTag, 18, 24, Color.white, TextAlignmentOptions.Center);
         StretchFill(keyTxt.rectTransform, 2, 2, 2, 2);
 
-        var titleTxt = CreateFittedText(headerBand.transform, title, 16, 22, Color.Lerp(accent, Color.white, 0.35f), TextAlignmentOptions.Left);
-        StretchFill(titleTxt.rectTransform, 58, 12, 6, 6);
+        titleTxt = CreateFittedText(headerBand.transform, title, 18, 26, Color.Lerp(accent, Color.white, 0.35f), TextAlignmentOptions.Left);
+        titleTxt.textWrappingMode = TextWrappingModes.NoWrap;
+        StretchFill(titleTxt.rectTransform, 58, 10, 6, 6);
 
-        // --- DẢI 2: STAT STRIP (56px màu nhấn giống dòng DPS/damage của ảnh 2) ---
-        var statBand = CreateBand(card.transform, "StatBand", 54f, 58f, new Color(accent.r * 0.32f, accent.g * 0.28f, accent.b * 0.38f, 0.95f));
-        var statTxt = CreateFittedText(statBand.transform, statSummary, 12, 16, Color.white, TextAlignmentOptions.Left);
+        // --- DẢI 2: STAT STRIP (72px màu nhấn) ---
+        var statBand = CreateBand(card.transform, "StatBand", 58f, 72f, new Color(accent.r * 0.32f, accent.g * 0.28f, accent.b * 0.38f, 0.95f));
+        statTxt = CreateFittedText(statBand.transform, "", 14f, 19.5f, Color.white, TextAlignmentOptions.Left);
         StretchFill(statTxt.rectTransform, 14, 14, 6, 6);
 
-        // --- DẢI 3: MÔ TẢ CHI TIẾT (nền tối sâu, căn trái, có dòng kẻ mảnh ngăn cách) ---
-        var bodyBand = CreateBand(card.transform, "BodyBand", 112f, 134f, new Color(0.04f, 0.06f, 0.11f, 1f));
-        var descTxt = CreateFittedText(bodyBand.transform, bodyDesc, 11, 14.5f, new Color(0.86f, 0.9f, 0.96f), TextAlignmentOptions.TopLeft);
+        // --- DẢI 3: MÔ TẢ CHI TIẾT (162px nền tối sâu) ---
+        var bodyBand = CreateBand(card.transform, "BodyBand", 130f, 162f, new Color(0.04f, 0.06f, 0.11f, 1f));
+        descTxt = CreateFittedText(bodyBand.transform, "", 14f, 19f, new Color(0.90f, 0.93f, 0.98f), TextAlignmentOptions.TopLeft);
         StretchFill(descTxt.rectTransform, 14, 14, 10, 8);
 
-        // Đường kẻ ngang mảnh ở đáy phần mô tả (giống ảnh 2)
-        var divider = CreateBand(card.transform, "Divider", 246f, 2f, new Color(accent.r, accent.g, accent.b, 0.55f));
+        // Đường kẻ ngang mảnh ở đáy phần mô tả
+        CreateBand(card.transform, "Divider", 292f, 2f, new Color(accent.r, accent.g, accent.b, 0.55f));
 
-        // --- DẢI 4: FOOTER NÚT CHỌN (42px đáy) ---
-        var footerBand = CreateBand(card.transform, "FooterBand", 248f, 42f, new Color(accent.r * 0.22f, accent.g * 0.22f, accent.b * 0.28f, 1f));
-        var footTxt = CreateFittedText(footerBand.transform, $"PRESS [{keyTag}] OR CLICK TO SELECT", 11, 13.5f, Color.Lerp(accent, Color.white, 0.45f), TextAlignmentOptions.Center);
-        StretchFill(footTxt.rectTransform, 10, 10, 4, 4);
-
-        return statTxt;
+        // --- DẢI 4: FOOTER NÚT CHỌN (52px đáy, 294..346px nằm trọn trong cardH=346) ---
+        var footerBand = CreateBand(card.transform, "FooterBand", 294f, 52f, new Color(accent.r * 0.22f, accent.g * 0.22f, accent.b * 0.28f, 1f));
+        HorrorUITheme.ApplyButton(footerBand.GetComponent<Image>(), primaryRed: true, tint: Color.Lerp(Color.white, accent, 0.25f));
+        footTxt = CreateFittedText(footerBand.transform, $"PRESS [{keyTag}] TO SELECT", 13f, 18f, Color.Lerp(accent, Color.white, 0.45f), TextAlignmentOptions.Center);
+        footTxt.textWrappingMode = TextWrappingModes.NoWrap;
+        StretchFill(footTxt.rectTransform, 10, 10, 6, 6);
     }
 
     private static GameObject CreateBand(Transform parent, string name, float topOffset, float height, Color color)
@@ -246,13 +246,45 @@ public class ScrollUpgradeUI : MonoBehaviour
         HitStop.Cancel();
         Time.timeScale = 0f;
 
-        if (titleText != null) titleText.text = title;
+        bool vi = GameLocalization.IsVietnamese;
+        if (titleText != null)
+            titleText.text = vi ? "CUỘN SỨC MẠNH!" : title;
+        if (subText != null)
+            subText.text = vi ? "Chọn 1 Nhánh Sức Mạnh - Click hoặc Bấm [1] [2] [3]" : "Choose 1 Power Path - Click or Press [1] [2] [3]";
+
+        if (brutalityTitleTxt != null) brutalityTitleTxt.text = vi ? "CUỒNG BẠO" : "BRUTALITY";
+        if (tacticsTitleTxt != null) tacticsTitleTxt.text = vi ? "CHIẾN THUẬT" : "TACTICS";
+        if (survivalTitleTxt != null) survivalTitleTxt.text = vi ? "SINH TỒN" : "SURVIVAL";
+
         if (brutalityStatTxt != null)
-            brutalityStatTxt.text = $"Lv {BrutalityLevel} -> {BrutalityLevel + 1}\n+25% Melee Damage (Total: x{BrutalityDamageMultiplier + 0.25f:0.00})";
+            brutalityStatTxt.text = vi
+                ? $"Cấp {BrutalityLevel} -> {BrutalityLevel + 1}\n+25% Sát Thương Cận Chiến (x{BrutalityDamageMultiplier + 0.25f:0.00})"
+                : $"Lv {BrutalityLevel} -> {BrutalityLevel + 1}\n+25% Melee Damage (Total: x{BrutalityDamageMultiplier + 0.25f:0.00})";
         if (tacticsStatTxt != null)
-            tacticsStatTxt.text = $"Lv {TacticsLevel} -> {TacticsLevel + 1}\n-18% Dash CD & +25% Cursed Skill DMG";
+            tacticsStatTxt.text = vi
+                ? $"Cấp {TacticsLevel} -> {TacticsLevel + 1}\n-18% Hồi Lướt & +25% Sát Thương Bị Động"
+                : $"Lv {TacticsLevel} -> {TacticsLevel + 1}\n-18% Dash CD & +25% Cursed Skill DMG";
         if (survivalStatTxt != null)
-            survivalStatTxt.text = $"Lv {SurvivalLevel} -> {SurvivalLevel + 1}\n+10 Max HP, +1 Flask [R] & 100% Heal";
+            survivalStatTxt.text = vi
+                ? $"Cấp {SurvivalLevel} -> {SurvivalLevel + 1}\n+10 Máu Tối Đa, +1 Bình [R] & Hồi 100%"
+                : $"Lv {SurvivalLevel} -> {SurvivalLevel + 1}\n+10 Max HP, +1 Flask [R] & 100% Heal";
+
+        if (brutalityDescTxt != null)
+            brutalityDescTxt.text = vi
+                ? "- Tăng sát thương chém [J], nặng [K], chiêu lửa [L] & đòn trên không.\n- Tăng sát thương Chí Mạng & Đánh Lén Sau Lưng."
+                : "- Boosts slashes [J], heavy [K], special [L] & Air Attacks.\n- Increases Critical Hit & Backstab damage.";
+        if (tacticsDescTxt != null)
+            tacticsDescTxt.text = vi
+                ? "- Giảm thời gian hồi Lướt [LeftShift] giúp cơ động hơn.\n- Tăng +25% sát thương mọi Kỹ Năng Bị Động Rương Bị Nguyền."
+                : "- Reduces Dash [LeftShift] cooldown for higher mobility.\n- Increases all Cursed Chest Passive Skill damage by +25%.";
+        if (survivalDescTxt != null)
+            survivalDescTxt.text = vi
+                ? "- Tăng +10 Máu Tối Đa và nạp thêm +1 Bình Máu [R].\n- Hồi ngay 100% Máu khi chọn."
+                : "- Grants +10 Max HP and restores +1 Flask [R] charge.\n- Immediately heals 100% of your HP on selection.";
+
+        if (brutalityFootTxt != null) brutalityFootTxt.text = vi ? "BẤM [1] HOẶC CLICK CHỌN" : "PRESS [1] OR CLICK";
+        if (tacticsFootTxt != null) tacticsFootTxt.text = vi ? "BẤM [2] HOẶC CLICK CHỌN" : "PRESS [2] OR CLICK";
+        if (survivalFootTxt != null) survivalFootTxt.text = vi ? "BẤM [3] HOẶC CLICK CHỌN" : "PRESS [3] OR CLICK";
 
         panelRoot.SetActive(true);
     }

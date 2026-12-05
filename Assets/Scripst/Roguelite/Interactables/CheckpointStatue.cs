@@ -115,6 +115,20 @@ public class CheckpointStatue : MonoBehaviour
         player = FindAnyObjectByType<Player>();
         string sceneName = SceneManager.GetActiveScene().name;
 
+        // Ensure statue pedestal rests flush on the floor directly beneath its placed X position
+        var hits = Physics2D.RaycastAll(new Vector2(transform.position.x, transform.position.y + 2.5f), Vector2.down, 8.0f);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        for (int i = 0; i < hits.Length; i++)
+        {
+            var c = hits[i].collider;
+            if (c == null || c.isTrigger) continue;
+            if (c.transform.IsChildOf(transform) || c.transform == transform) continue;
+            if (c.GetComponentInParent<Player>() != null) continue;
+            if (c.CompareTag("checkroi")) continue;
+            transform.position = new Vector3(transform.position.x, hits[i].point.y - 0.04f, transform.position.z);
+            break;
+        }
+
         // Nếu vừa hồi sinh lại từ Checkpoint này thì hiển thị sẵn trạng thái đã kích hoạt (mắt đỏ)
         if (CheckpointManager.IsNearSavedCheckpoint(sceneName, transform.position))
         {

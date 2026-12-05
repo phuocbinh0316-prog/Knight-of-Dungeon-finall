@@ -7,58 +7,110 @@ using UnityEngine.UI;
 /// Thương Nhân Trong Màn (In-Run Merchant NPC) kiểu Dead Cells:
 /// Đứng gần nhấn [F] để dùng Vàng (Gold nhặt từ Coin / Quái / Rương) mua vật phẩm chiến đấu ngay giữa màn!
 /// </summary>
+[ExecuteAlways]
 [RequireComponent(typeof(Collider2D))]
 public class InRunMerchant : MonoBehaviour
 {
     private bool playerNear;
     private GameObject promptObj;
+    private SpriteRenderer npcSr;
+    private int animFrame;
+    private float animTimer;
 
+    private static Sprite[] blacksmithFrames;
     private static MerchantShopUI shopUI;
+
+    private const float BlacksmithAnimFps = 4.5f; // Chuyển động rèn búa chậm rãi, tự nhiên
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStaticShop()
     {
         shopUI = null;
+        blacksmithFrames = null;
+    }
+
+    private static Sprite[] GetBlacksmithFrames()
+    {
+        if (blacksmithFrames != null && blacksmithFrames.Length > 0 && blacksmithFrames[0] != null)
+            return blacksmithFrames;
+
+        var list = new System.Collections.Generic.List<Sprite>(7);
+        for (int i = 0; i < 7; i++)
+        {
+            string path = $"BlacksmithNPC/blacksmith_{i}";
+            Texture2D tex = Resources.Load<Texture2D>(path);
+            if (tex == null)
+            {
+                var spDirect = Resources.Load<Sprite>(path);
+                if (spDirect != null) tex = spDirect.texture;
+            }
+            if (tex == null) break;
+
+            tex.filterMode = FilterMode.Point;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            // Feet & anvil base sit at 17px from bottom of 96x96 frame -> pivotY = 17/96
+            // PPU = 18 -> 55px visual height ≈ 3.05 world units (matching Fire Knight height)
+            var sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 17f / 96f), 18f);
+            sp.name = $"blacksmith_{i}";
+            list.Add(sp);
+        }
+
+        blacksmithFrames = list.ToArray();
+        return blacksmithFrames;
+    }
+
+    private void ApplyBlacksmithVisual()
+    {
+        var frames = GetBlacksmithFrames();
+        if (frames == null || frames.Length == 0) return;
+
+        npcSr = GetComponent<SpriteRenderer>();
+        if (npcSr == null) npcSr = gameObject.AddComponent<SpriteRenderer>();
+        npcSr.sprite = frames[0];
+        npcSr.color = Color.white;
+        CombatVFX.ApplyVfxLayer(npcSr, 22, useWorldLayer: true);
+    }
+
+    private void OnEnable()
+    {
+        ApplyBlacksmithVisual();
     }
 
     private void Start()
     {
-        var col = GetComponent<Collider2D>();
-        col.isTrigger = true;
+        ApplyBlacksmithVisual();
+        if (!Application.isPlaying) return;
 
-        var sr = GetComponent<SpriteRenderer>();
-        if (sr == null)
+        var col = GetComponent<Collider2D>();
+        if (col != null) col.isTrigger = true;
+
+        if (npcSr == null)
         {
-            var res = Resources.Load<Sprite>("Roguelite/merchant");
-            if (res != null)
-            {
-                sr = gameObject.AddComponent<SpriteRenderer>();
-                sr.sprite = res;
-                CombatVFX.ApplyVfxLayer(sr, 22, useWorldLayer: true);
-            }
-            else
-            {
-                BuildProceduralMerchantSprite();
-            }
+            BuildProceduralMerchantSprite();
+            npcSr = GetComponent<SpriteRenderer>();
         }
 
         promptObj = new GameObject("MerchantPrompt");
         promptObj.transform.SetParent(transform);
-        promptObj.transform.localPosition = new Vector3(0f, 2.75f, 0f);
+        promptObj.transform.localPosition = new Vector3(0f, 3.45f, 0f);
 
-        // Khung nền đen than viền vàng tương phản cao, bề ngang rộng rãi bao trọn toàn bộ chữ
+        bool vi = GameLocalization.IsVietnamese;
+
+        // Khung nền đen than viền vàng gọn gàng vừa khít với chữ (cân bằng riêng cho VT323 & RasterForge)
         var bgObj = new GameObject("PromptBg");
         bgObj.transform.SetParent(promptObj.transform);
         bgObj.transform.localPosition = Vector3.zero;
-        bgObj.transform.localScale = new Vector3(1.22f, 0.90f, 1f);
+        bgObj.transform.localScale = vi ? new Vector3(0.66f, 0.78f, 1f) : new Vector3(0.84f, 0.76f, 1f);
         var bgSr = bgObj.AddComponent<SpriteRenderer>();
         bgSr.sprite = GetPromptBadge();
         CombatVFX.ApplyVfxLayer(bgSr, 114);
 
         var tmp = promptObj.AddComponent<TextMeshPro>();
         GameFontManager.Apply(tmp);
-        tmp.text = "<color=#FFD700><b>[F]</b></color> <color=#FFFFFF><b>MERCHANT SHOP</b></color>\n<size=78%><color=#FFE57F><b>(Spend Gold for Upgrades)</b></color></size>";
-        tmp.fontSize = 3.8f;
+        tmp.text = vi
+            ? "<color=#FFD700><b>[F]</b></color> <color=#FFFFFF><b>CỬA HÀNG THỢ RÈN</b></color>\n<size=80%><color=#FFE57F><b>(Dùng Vàng Mua Nâng Cấp)</b></color></size>"
+            : "<color=#FFD700><b>[F]</b></color> <color=#FFFFFF><b>MERCHANT SHOP</b></color>\n<size=80%><color=#FFE57F><b>(Spend Gold for Upgrades)</b></color></size>";
+        tmp.fontSize = vi ? 4.9f : 3.3f;
         tmp.fontStyle = FontStyles.Bold;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.color = Color.white;
@@ -144,6 +196,22 @@ public class InRunMerchant : MonoBehaviour
 
     private void Update()
     {
+        if (!Application.isPlaying) return;
+
+        // Animate all 7 Blacksmith forging frames smoothly at a relaxed pace (4.5 FPS)
+        var frames = GetBlacksmithFrames();
+        if (npcSr != null && frames != null && frames.Length > 0)
+        {
+            animTimer += Time.deltaTime;
+            float frameDur = 1f / BlacksmithAnimFps;
+            if (animTimer >= frameDur)
+            {
+                animTimer -= frameDur;
+                animFrame = (animFrame + 1) % frames.Length;
+                npcSr.sprite = frames[animFrame];
+            }
+        }
+
         var p = FindAnyObjectByType<Player>();
         if (p != null)
         {
@@ -200,14 +268,22 @@ public class InRunMerchant : MonoBehaviour
 
 public class MerchantShopUI : MonoBehaviour
 {
+    public static bool IsOpen { get; private set; }
+    public static int LastClosedFrame { get; private set; } = -10;
+
     private GameObject root;
     private TextMeshProUGUI titleHeaderTxt;
     private TextMeshProUGUI goldHeaderTxt;
     private TextMeshProUGUI feedbackTxt;
-    private float savedTimeScale = 1f;
+    private readonly TextMeshProUGUI[] rowTitles = new TextMeshProUGUI[5];
+    private readonly TextMeshProUGUI[] rowDescs = new TextMeshProUGUI[5];
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatic() { }
+    private static void ResetStatic()
+    {
+        IsOpen = false;
+        LastClosedFrame = -10;
+    }
 
     public void BuildUI()
     {
@@ -234,34 +310,39 @@ public class MerchantShopUI : MonoBehaviour
         var box = new GameObject("Window");
         box.transform.SetParent(root.transform, false);
         var bImg = box.AddComponent<Image>();
-        bImg.color = new Color(0.08f, 0.09f, 0.18f, 0.96f);
-        bImg.rectTransform.sizeDelta = new Vector2(760, 480);
+        HorrorUITheme.ApplyPanel(bImg, wide: true);
+        bImg.rectTransform.sizeDelta = new Vector2(720, 500);
         var outl = box.AddComponent<Outline>();
         outl.effectColor = new Color(0.35f, 0.85f, 0.8f);
         outl.effectDistance = new Vector2(2.5f, -2.5f);
 
-        titleHeaderTxt = MakeText(box.transform, "IN-RUN MERCHANT SHOP", 28, new Color(0.45f, 0.96f, 0.88f), new Vector2(0, 196), new Vector2(700, 44));
-        goldHeaderTxt = MakeText(box.transform, "YOUR GOLD: 0 G", 20, new Color(1f, 0.86f, 0.25f), new Vector2(0, 155), new Vector2(700, 32));
+        titleHeaderTxt = MakeText(box.transform, "IN-RUN MERCHANT SHOP", 26, new Color(0.45f, 0.96f, 0.88f), new Vector2(0, 206), new Vector2(640, 42));
+        goldHeaderTxt = MakeText(box.transform, "YOUR GOLD: 0 G", 19, new Color(1f, 0.86f, 0.25f), new Vector2(0, 162), new Vector2(640, 30));
 
-        CreateShopRow(box.transform, new Vector2(0, 95), "[1] REFILL HEALTH FLASK", "Restore +1 Health Flask [R] charge", 20, BuyFlask);
-        CreateShopRow(box.transform, new Vector2(0, 32), "[2] FULL HEAL FEAST", "Immediately restore 100% HP", 25, BuyFullHeal);
-        CreateShopRow(box.transform, new Vector2(0, -31), "[3] ELEMENTAL BLADE COATING", "Coat blade with Fire/Poison (45% Burn/Poison per hit)", 30, BuyCoating);
-        CreateShopRow(box.transform, new Vector2(0, -94), "[4] MUTATION RELIC", "Choose 1 of 3 Mutation Relics", 35, BuyMutation);
-        CreateShopRow(box.transform, new Vector2(0, -157), "[5] POWER SCROLL", "Choose Brutality / Tactics / Survival", 40, BuyScroll);
+        CreateShopRow(box.transform, 0, new Vector2(0, 100), 20, BuyFlask);
+        CreateShopRow(box.transform, 1, new Vector2(0, 38), 25, BuyFullHeal);
+        CreateShopRow(box.transform, 2, new Vector2(0, -24), 30, BuyCoating);
+        CreateShopRow(box.transform, 3, new Vector2(0, -86), 35, BuyMutation);
+        CreateShopRow(box.transform, 4, new Vector2(0, -148), 40, BuyScroll);
 
-        feedbackTxt = MakeText(box.transform, "Press [1]-[5] or Click to Buy / [ESC] to Close", 15, new Color(0.8f, 0.84f, 0.94f), new Vector2(0, -210), new Vector2(700, 28));
+        feedbackTxt = MakeText(box.transform, "Press [1]-[5] or Click to Buy / [ESC] to Close", 14, new Color(0.8f, 0.84f, 0.94f), new Vector2(0, -210), new Vector2(640, 28));
+        feedbackTxt.enableAutoSizing = true;
+        feedbackTxt.fontSizeMin = 10f;
+        feedbackTxt.fontSizeMax = 14f;
+        feedbackTxt.textWrappingMode = TextWrappingModes.NoWrap;
 
         root.SetActive(false);
     }
 
-    private void CreateShopRow(Transform parent, Vector2 pos, string title, string desc, int cost, Action onBuy)
+    private void CreateShopRow(Transform parent, int index, Vector2 pos, int cost, Action onBuy)
     {
-        var row = new GameObject("Row_" + title);
+        var row = new GameObject("Row_" + index);
         row.transform.SetParent(parent, false);
         var img = row.AddComponent<Image>();
-        img.color = new Color(0.14f, 0.15f, 0.26f, 0.95f);
-        img.rectTransform.sizeDelta = new Vector2(690, 54);
+        HorrorUITheme.ApplyButton(img, primaryRed: false);
+        img.rectTransform.sizeDelta = new Vector2(628, 52);
         img.rectTransform.anchoredPosition = pos;
+        row.AddComponent<RectMask2D>();
 
         var outl = row.AddComponent<Outline>();
         outl.effectColor = new Color(0.32f, 0.36f, 0.56f);
@@ -270,9 +351,21 @@ public class MerchantShopUI : MonoBehaviour
         var btn = row.AddComponent<Button>();
         btn.onClick.AddListener(() => onBuy());
 
-        MakeText(row.transform, title, 16, Color.white, new Vector2(-135, 11), new Vector2(400, 24), TextAlignmentOptions.Left);
-        MakeText(row.transform, desc, 13, new Color(0.76f, 0.82f, 0.92f), new Vector2(-80, -11), new Vector2(510, 22), TextAlignmentOptions.Left);
-        MakeText(row.transform, $"{cost} G", 20, new Color(1f, 0.86f, 0.25f), new Vector2(275, 0), new Vector2(110, 36), TextAlignmentOptions.Right);
+        // Clean internal padding (18px left, 18px right) with larger VT323-friendly font sizes
+        rowTitles[index] = MakeText(row.transform, "", 20, Color.white, new Vector2(-46, 11), new Vector2(500, 24), TextAlignmentOptions.Left);
+        rowTitles[index].enableAutoSizing = true;
+        rowTitles[index].fontSizeMin = 15f;
+        rowTitles[index].fontSizeMax = 21f;
+        rowTitles[index].textWrappingMode = TextWrappingModes.NoWrap;
+
+        rowDescs[index] = MakeText(row.transform, "", 16, new Color(0.76f, 0.82f, 0.92f), new Vector2(-46, -12), new Vector2(500, 22), TextAlignmentOptions.Left);
+        rowDescs[index].enableAutoSizing = true;
+        rowDescs[index].fontSizeMin = 12f;
+        rowDescs[index].fontSizeMax = 16.5f;
+        rowDescs[index].textWrappingMode = TextWrappingModes.NoWrap;
+
+        var priceTxt = MakeText(row.transform, $"{cost} G", 23, new Color(1f, 0.86f, 0.25f), new Vector2(246, 0), new Vector2(100, 34), TextAlignmentOptions.Right);
+        priceTxt.textWrappingMode = TextWrappingModes.NoWrap;
     }
 
     private TextMeshProUGUI MakeText(Transform parent, string txt, float size, Color color, Vector2 pos, Vector2 dims, TextAlignmentOptions align = TextAlignmentOptions.Center)
@@ -295,29 +388,56 @@ public class MerchantShopUI : MonoBehaviour
     {
         if (root.activeSelf) return;
         HitStop.Cancel();
-        savedTimeScale = 1f;
         Time.timeScale = 0f;
+        bool vi = GameLocalization.IsVietnamese;
         if (titleHeaderTxt != null)
         {
             string mapName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.ToUpperInvariant();
-            titleHeaderTxt.text = $"MERCHANT SHOP - {mapName}";
+            titleHeaderTxt.text = vi ? $"CỬA HÀNG THỢ RÈN - {mapName}" : $"MERCHANT SHOP - {mapName}";
         }
+        RefreshLocalizedRows(vi);
         RefreshGold();
-        if (feedbackTxt != null) feedbackTxt.text = "Press [1]-[5] or Click to Buy / [ESC] to Close";
+        if (feedbackTxt != null)
+            feedbackTxt.text = vi
+                ? "Bấm [1]-[5] hoặc Click để Mua / [ESC] để Đóng"
+                : "Press [1]-[5] or Click to Buy / [ESC] to Close";
         root.SetActive(true);
+        IsOpen = true;
+    }
+
+    private void RefreshLocalizedRows(bool vi)
+    {
+        if (rowTitles[0] != null) rowTitles[0].text = vi ? "[1] NẠP BÌNH MÁU" : "[1] REFILL HEALTH FLASK";
+        if (rowDescs[0] != null) rowDescs[0].text = vi ? "Hồi phục +1 lượt Bình Máu [R]" : "Restore +1 Health Flask [R] charge";
+
+        if (rowTitles[1] != null) rowTitles[1].text = vi ? "[2] TIỆC HỒI ĐẦY MÁU" : "[2] FULL HEAL FEAST";
+        if (rowDescs[1] != null) rowDescs[1].text = vi ? "Hồi ngay 100% lượng Máu" : "Immediately restore 100% HP";
+
+        if (rowTitles[2] != null) rowTitles[2].text = vi ? "[3] PHỦ LỬA / ĐỘC LÊN KIẾM" : "[3] ELEMENTAL BLADE COATING";
+        if (rowDescs[2] != null) rowDescs[2].text = vi ? "45% gây Cháy hoặc Độc mỗi đòn chém" : "Coat blade with Fire/Poison (45% Burn/Poison per hit)";
+
+        if (rowTitles[3] != null) rowTitles[3].text = vi ? "[4] KHO BÁU DI VẬT" : "[4] MUTATION RELIC";
+        if (rowDescs[3] != null) rowDescs[3].text = vi ? "Chọn 1 trong 3 Di Vật tăng sức mạnh" : "Choose 1 of 3 Mutation Relics";
+
+        if (rowTitles[4] != null) rowTitles[4].text = vi ? "[5] CUỘN SỨC MẠNH" : "[5] POWER SCROLL";
+        if (rowDescs[4] != null) rowDescs[4].text = vi ? "Chọn Cuồng Bạo / Chiến Thuật / Sinh Tồn" : "Choose Brutality / Tactics / Survival";
     }
 
     public void Close()
     {
         if (!root.activeSelf) return;
         root.SetActive(false);
+        IsOpen = false;
+        LastClosedFrame = Time.frameCount;
         HitStop.Cancel();
         Time.timeScale = 1f;
     }
 
     private void RefreshGold()
     {
-        if (goldHeaderTxt != null) goldHeaderTxt.text = $"YOUR GOLD: {RunManager.Get().Gold} G";
+        bool vi = GameLocalization.IsVietnamese;
+        if (goldHeaderTxt != null)
+            goldHeaderTxt.text = vi ? $"VÀNG CỦA BẠN: {RunManager.Get().Gold} G" : $"YOUR GOLD: {RunManager.Get().Gold} G";
     }
 
     private void Update()
@@ -334,9 +454,13 @@ public class MerchantShopUI : MonoBehaviour
 
     private bool TryPurchase(int cost, string successMsg)
     {
+        bool vi = GameLocalization.IsVietnamese;
         if (!RunManager.Get().TrySpendGold(cost))
         {
-            if (feedbackTxt != null) feedbackTxt.text = "<color=#FF5566>Not enough Gold! Collect coins or defeat more foes.</color>";
+            if (feedbackTxt != null)
+                feedbackTxt.text = vi
+                    ? "<color=#FF5566>Không đủ Vàng! Hãy nhặt xu hoặc hạ thêm quái.</color>"
+                    : "<color=#FF5566>Not enough Gold! Collect coins or defeat more foes.</color>";
             return false;
         }
         RefreshGold();
@@ -347,15 +471,17 @@ public class MerchantShopUI : MonoBehaviour
 
     private void BuyFlask()
     {
+        bool vi = GameLocalization.IsVietnamese;
         var p = FindAnyObjectByType<Player>();
         var flask = p != null ? p.GetComponent<RallyAndFlask>() : null;
         if (flask == null) return;
         if (flask.FlaskCharges >= flask.MaxFlaskCharges)
         {
-            if (feedbackTxt != null) feedbackTxt.text = "<color=#FFD940>Health Flask is already full!</color>";
+            if (feedbackTxt != null)
+                feedbackTxt.text = vi ? "<color=#FFD940>Bình Máu đã đầy!</color>" : "<color=#FFD940>Health Flask is already full!</color>";
             return;
         }
-        if (TryPurchase(20, "Restored +1 Health Flask [R]!"))
+        if (TryPurchase(20, vi ? "Đã nạp +1 Bình Máu [R]!" : "Restored +1 Health Flask [R]!"))
         {
             flask.AddFlaskCharge(1, false);
         }
@@ -363,9 +489,10 @@ public class MerchantShopUI : MonoBehaviour
 
     private void BuyFullHeal()
     {
+        bool vi = GameLocalization.IsVietnamese;
         var p = FindAnyObjectByType<Player>();
         if (p == null) return;
-        if (TryPurchase(25, "Restored 100% HP!"))
+        if (TryPurchase(25, vi ? "Đã hồi đầy 100% Máu!" : "Restored 100% HP!"))
         {
             p.Heal(p.MaxHealth);
         }
@@ -373,12 +500,14 @@ public class MerchantShopUI : MonoBehaviour
 
     private void BuyCoating()
     {
+        bool vi = GameLocalization.IsVietnamese;
         if (MutationSystem.HasElementalCoating)
         {
-            if (feedbackTxt != null) feedbackTxt.text = "<color=#FFD940>Blade is already coated with Fire/Poison!</color>";
+            if (feedbackTxt != null)
+                feedbackTxt.text = vi ? "<color=#FFD940>Kiếm đã được phủ Lửa/Độc rồi!</color>" : "<color=#FFD940>Blade is already coated with Fire/Poison!</color>";
             return;
         }
-        if (TryPurchase(30, "Coated weapon with Fire/Poison!"))
+        if (TryPurchase(30, vi ? "Đã phủ Lửa/Độc lên thanh kiếm!" : "Coated weapon with Fire/Poison!"))
         {
             MutationSystem.EnableElementalCoating();
         }
@@ -386,19 +515,21 @@ public class MerchantShopUI : MonoBehaviour
 
     private void BuyMutation()
     {
-        if (TryPurchase(35, "Opening Mutation Relic..."))
+        bool vi = GameLocalization.IsVietnamese;
+        if (TryPurchase(35, vi ? "Đang mở Kho Báu Di Vật..." : "Opening Mutation Relic..."))
         {
             Close();
-            MutationSystem.ShowMutationPicker("MERCHANT MUTATION RELIC!");
+            MutationSystem.ShowMutationPicker(vi ? "DI VẬT THỢ RÈN!" : "MERCHANT MUTATION RELIC!");
         }
     }
 
     private void BuyScroll()
     {
-        if (TryPurchase(40, "Opening Power Scroll..."))
+        bool vi = GameLocalization.IsVietnamese;
+        if (TryPurchase(40, vi ? "Đang mở Cuộn Sức Mạnh..." : "Opening Power Scroll..."))
         {
             Close();
-            ScrollUpgradeUI.ShowScrollChoice("MERCHANT POWER SCROLL!");
+            ScrollUpgradeUI.ShowScrollChoice(vi ? "CUỘN SỨC MẠNH THỢ RÈN!" : "MERCHANT POWER SCROLL!");
         }
     }
 }

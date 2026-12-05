@@ -23,6 +23,7 @@ public class CursedSkillUI : MonoBehaviour
 
     private GameObject panelRoot;
     private TextMeshProUGUI titleText;
+    private TextMeshProUGUI subText;
     private readonly List<CursedSkillId> currentChoices = new List<CursedSkillId>(3);
 
     private class CardView
@@ -98,17 +99,17 @@ public class CursedSkillUI : MonoBehaviour
         bg.color = new Color(0.05f, 0.02f, 0.09f, 0.90f);
         StretchFill(bg.rectTransform);
 
-        titleText = CreateFittedText(panelRoot.transform, "CURSED CHEST - CHOOSE A PASSIVE SKILL!", 22, 32, new Color(1f, 0.34f, 0.62f), TextAlignmentOptions.Center);
-        SetCenterBox(titleText.rectTransform, new Vector2(0, 222), new Vector2(980, 46));
+        titleText = CreateFittedText(panelRoot.transform, "CURSED CHEST - CHOOSE A PASSIVE SKILL!", 26, 38, new Color(1f, 0.34f, 0.62f), TextAlignmentOptions.Center);
+        SetCenterBox(titleText.rectTransform, new Vector2(0, 250), new Vector2(1040, 52));
 
-        var sub = CreateFittedText(panelRoot.transform, "Gain a permanent passive power for this run - Click or Press [1] [2] [3]", 13, 17, new Color(0.86f, 0.78f, 0.96f), TextAlignmentOptions.Center);
-        SetCenterBox(sub.rectTransform, new Vector2(0, 182), new Vector2(980, 28));
+        subText = CreateFittedText(panelRoot.transform, "Gain a permanent passive power for this run - Click or Press [1] [2] [3]", 16, 22, new Color(0.86f, 0.78f, 0.96f), TextAlignmentOptions.Center);
+        SetCenterBox(subText.rectTransform, new Vector2(0, 206), new Vector2(1040, 32));
 
-        float[] xs = { -320f, 0f, 320f };
+        float[] xs = { -334f, 0f, 334f };
         for (int i = 0; i < 3; i++)
         {
             int idx = i;
-            cards[i] = CreateSkillCard(panelRoot.transform, new Vector2(xs[i], -22f), (i + 1).ToString(), () => PickIndex(idx));
+            cards[i] = CreateSkillCard(panelRoot.transform, new Vector2(xs[i], -28f), (i + 1).ToString(), () => PickIndex(idx));
         }
 
         panelRoot.SetActive(false);
@@ -124,7 +125,7 @@ public class CursedSkillUI : MonoBehaviour
         var rt = root.AddComponent<RectTransform>();
         rt.anchorMin = new Vector2(0.5f, 0.5f);
         rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(292, 344);
+        rt.sizeDelta = new Vector2(312, 386);
         rt.anchoredPosition = pos;
         view.Root = root;
 
@@ -138,7 +139,7 @@ public class CursedSkillUI : MonoBehaviour
         var inner = new GameObject("Inner");
         inner.transform.SetParent(root.transform, false);
         var innerImg = inner.AddComponent<Image>();
-        innerImg.color = new Color(0.08f, 0.06f, 0.13f, 0.98f);
+        HorrorUITheme.ApplyPanel(innerImg, wide: false);
         innerImg.raycastTarget = false;
         var irt = innerImg.rectTransform;
         irt.anchorMin = Vector2.zero;
@@ -158,7 +159,7 @@ public class CursedSkillUI : MonoBehaviour
         hrt.anchorMax = new Vector2(1, 1);
         hrt.pivot = new Vector2(0.5f, 1);
         hrt.anchoredPosition = Vector2.zero;
-        hrt.sizeDelta = new Vector2(0, 50);
+        hrt.sizeDelta = new Vector2(0, 58);
 
         var badge = new GameObject("KeyBadge");
         badge.transform.SetParent(header.transform, false);
@@ -169,31 +170,31 @@ public class CursedSkillUI : MonoBehaviour
         brt.anchorMin = new Vector2(0, 0.5f);
         brt.anchorMax = new Vector2(0, 0.5f);
         brt.pivot = new Vector2(0, 0.5f);
-        brt.anchoredPosition = new Vector2(10, 0);
-        brt.sizeDelta = new Vector2(30, 30);
+        brt.anchoredPosition = new Vector2(12, 0);
+        brt.sizeDelta = new Vector2(34, 34);
 
-        var keyTxt = CreateFittedText(badge.transform, keyLabel, 14, 18, Color.white, TextAlignmentOptions.Center);
+        var keyTxt = CreateFittedText(badge.transform, keyLabel, 18, 24, Color.white, TextAlignmentOptions.Center);
         StretchFill(keyTxt.rectTransform);
 
-        view.TitleTxt = CreateFittedText(header.transform, "SKILL NAME", 13, 19, Color.white, TextAlignmentOptions.MidlineLeft);
+        view.TitleTxt = CreateFittedText(header.transform, "SKILL NAME", 18, 26, Color.white, TextAlignmentOptions.MidlineLeft);
         var trt = view.TitleTxt.rectTransform;
         trt.anchorMin = new Vector2(0, 0);
         trt.anchorMax = new Vector2(1, 1);
-        trt.offsetMin = new Vector2(48, 4);
+        trt.offsetMin = new Vector2(54, 4);
         trt.offsetMax = new Vector2(-10, -4);
 
         // 2. Pixel-art Icon showcase frame
         var iconFrame = new GameObject("IconFrame");
         iconFrame.transform.SetParent(inner.transform, false);
         var iconFrameImg = iconFrame.AddComponent<Image>();
-        iconFrameImg.color = new Color(0.04f, 0.03f, 0.08f, 0.95f);
+        HorrorUITheme.ApplySquareSlot(iconFrameImg);
         iconFrameImg.raycastTarget = false;
         var ifrt = iconFrameImg.rectTransform;
         ifrt.anchorMin = new Vector2(0.5f, 1f);
         ifrt.anchorMax = new Vector2(0.5f, 1f);
         ifrt.pivot = new Vector2(0.5f, 1f);
-        ifrt.anchoredPosition = new Vector2(0, -62);
-        ifrt.sizeDelta = new Vector2(96, 96);
+        ifrt.anchoredPosition = new Vector2(0, -68);
+        ifrt.sizeDelta = new Vector2(106, 106);
 
         var iconObj = new GameObject("Icon");
         iconObj.transform.SetParent(iconFrame.transform, false);
@@ -207,28 +208,34 @@ public class CursedSkillUI : MonoBehaviour
         icrt.offsetMax = new Vector2(-8, -8);
 
         // 3. Level strip
-        view.LevelTxt = CreateFittedText(inner.transform, "NEW - LV 1", 12, 16, new Color(1f, 0.86f, 0.35f), TextAlignmentOptions.Center);
+        view.LevelTxt = CreateFittedText(inner.transform, "NEW - LV 1", 16, 22, new Color(1f, 0.86f, 0.35f), TextAlignmentOptions.Center);
         var lrt = view.LevelTxt.rectTransform;
         lrt.anchorMin = new Vector2(0, 1);
         lrt.anchorMax = new Vector2(1, 1);
         lrt.pivot = new Vector2(0.5f, 1);
-        lrt.anchoredPosition = new Vector2(0, -166);
-        lrt.sizeDelta = new Vector2(-20, 26);
+        lrt.anchoredPosition = new Vector2(0, -182);
+        lrt.sizeDelta = new Vector2(-20, 32);
 
         // 4. Description box
-        view.DescTxt = CreateFittedText(inner.transform, "", 11, 14, new Color(0.9f, 0.92f, 0.98f), TextAlignmentOptions.TopLeft);
+        view.DescTxt = CreateFittedText(inner.transform, "", 15, 20, new Color(0.92f, 0.94f, 0.98f), TextAlignmentOptions.TopLeft);
         var drt = view.DescTxt.rectTransform;
         drt.anchorMin = new Vector2(0, 0);
         drt.anchorMax = new Vector2(1, 1);
-        drt.offsetMin = new Vector2(14, 14);
-        drt.offsetMax = new Vector2(-14, -198);
+        drt.offsetMin = new Vector2(16, 14);
+        drt.offsetMax = new Vector2(-16, -218);
 
         return view;
     }
 
     private void Open(string title)
     {
-        if (titleText != null) titleText.text = title;
+        bool vi = GameLocalization.IsVietnamese;
+        if (titleText != null)
+            titleText.text = vi ? "RƯƠNG BỊ NGUYỀN - CHỌN KỸ NĂNG BỊ ĐỘNG!" : title;
+        if (subText != null)
+            subText.text = vi
+                ? "Nhận sức mạnh bị động vĩnh viễn cho lượt chơi - Click hoặc Bấm [1] [2] [3]"
+                : "Gain a permanent passive power for this run - Click or Press [1] [2] [3]";
 
         // Chọn ngẫu nhiên 3 kỹ năng từ danh mục (ưu tiên các kỹ năng chưa đạt Max Level)
         var pool = new List<CursedSkillId>();
@@ -265,22 +272,33 @@ public class CursedSkillUI : MonoBehaviour
 
     private void PopulateCard(CardView card, CursedSkillInfo info)
     {
+        bool vi = GameLocalization.IsVietnamese;
         int curLv = CursedPassiveSystem.GetLevel(info.Id);
         int nextLv = Mathf.Min(curLv + 1, CursedPassiveSystem.MaxLevel);
 
         card.BorderImg.color = info.AccentColor;
         card.HeaderBg.color = new Color(info.AccentColor.r * 0.32f, info.AccentColor.g * 0.32f, info.AccentColor.b * 0.32f, 0.96f);
-        card.TitleTxt.text = info.Name;
+        card.TitleTxt.text = CursedPassiveSystem.GetLocalizedName(info.Id);
         card.IconImg.sprite = Resources.Load<Sprite>(info.IconPath);
 
+        string tag = CursedPassiveSystem.GetLocalizedTag(info.Id);
         if (curLv == 0)
-            card.LevelTxt.text = $"<color=#4ADE80><b>* NEW - LV 1</b></color>  <color=#CBD5E1>({info.Tag})</color>";
+            card.LevelTxt.text = vi
+                ? $"<color=#4ADE80><b>* MỚI - CẤP 1</b></color>  <color=#CBD5E1>({tag})</color>"
+                : $"<color=#4ADE80><b>* NEW - LV 1</b></color>  <color=#CBD5E1>({tag})</color>";
         else if (curLv < CursedPassiveSystem.MaxLevel)
-            card.LevelTxt.text = $"<color=#FACC15><b>+ UPGRADE LV.{curLv} -> LV.{nextLv}</b></color>";
+            card.LevelTxt.text = vi
+                ? $"<color=#FACC15><b>+ NÂNG CẤP {curLv} -> {nextLv}</b></color>"
+                : $"<color=#FACC15><b>+ UPGRADE LV.{curLv} -> LV.{nextLv}</b></color>";
         else
-            card.LevelTxt.text = $"<color=#F472B6><b>* MAXED (LV.{curLv})</b></color>";
+            card.LevelTxt.text = vi
+                ? $"<color=#F472B6><b>* TỐI ĐA (CẤP {curLv})</b></color>"
+                : $"<color=#F472B6><b>* MAXED (LV.{curLv})</b></color>";
 
-        card.DescTxt.text = $"{info.Description}\n\n<color=#FDE68A><b>Upgrade:</b> {info.UpgradeHint}</color>";
+        string desc = CursedPassiveSystem.GetLocalizedDescription(info.Id);
+        string hint = CursedPassiveSystem.GetLocalizedUpgradeHint(info.Id);
+        string upLbl = vi ? "NÂNG CẤP:" : "Upgrade:";
+        card.DescTxt.text = $"{desc}\n\n<color=#FDE68A><b>{upLbl}</b> {hint}</color>";
     }
 
     private void Update()
