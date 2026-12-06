@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -15,9 +16,26 @@ public class MainMenuEnhancer : MonoBehaviour
     private TextMeshProUGUI playTxt, settingTxt, aboutTxt, quitTxt;
     private TextMeshProUGUI aboutHeaderTxt, aboutBodyTxt;
     private TextMeshProUGUI settingHeaderTxt;
-    private TextMeshProUGUI langLabelTxt, controlsHeaderTxt, controlsLeftTxt, controlsRightTxt;
+    private TextMeshProUGUI langLabelTxt, musicLabelTxt, sfxLabelTxt, enBtnTxt, viBtnTxt;
+    private TextMeshProUGUI controlsHeaderTxt, controlsLeftTxt, controlsRightTxt;
     private Image enBtnBg, viBtnBg;
     private Outline enBtnOutline, viBtnOutline;
+
+    // Subtle Main Menu ambient animation & pixel particles
+    private RectTransform titleRt;
+    private Vector2 titleBasePos;
+    private RectTransform bgRt;
+    private Vector3 bgBaseScale = Vector3.one;
+    private readonly List<MenuParticle> menuParticles = new List<MenuParticle>();
+
+    private struct MenuParticle
+    {
+        public RectTransform Rt;
+        public Image Img;
+        public Vector2 Vel;
+        public float Phase;
+        public float BaseAlpha;
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void AutoInit()
@@ -63,13 +81,29 @@ public class MainMenuEnhancer : MonoBehaviour
 
     public void ApplyAll(bool allowDestroyImmediate)
     {
-        // 1. Move KNIGHT OF DUNGEON title higher up so Fire Knight's face is 100% clear
+        // 1. Move KNIGHT OF DUNGEON title higher up so Fire Knight's face is 100% clear + force ALL CAPS
         var gameNameGo = FindByName("GameName");
         if (gameNameGo != null)
         {
             var rt = gameNameGo.GetComponent<RectTransform>();
             if (rt != null && rt.anchoredPosition.y < 290f)
                 rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, 315f);
+            titleRt = rt;
+            if (titleRt != null) titleBasePos = titleRt.anchoredPosition;
+
+            var titleTmp = gameNameGo.GetComponent<TextMeshProUGUI>();
+            if (titleTmp != null)
+            {
+                titleTmp.text = "KNIGHT OF DUNGEON";
+                var logoFont = GameFontManager.LatinTMPFont;
+                if (logoFont != null) titleTmp.font = logoFont;
+            }
+        }
+
+        // 1b. Spawn subtle ambient pixel embers & snow motes on MainMenu (Play Mode only)
+        if (Application.isPlaying && !allowDestroyImmediate)
+        {
+            SetupMenuAmbience();
         }
 
         // 2. Remove stray UPGRADE SHOP & PLAY ROGUELITE buttons peeking between Setting and About
@@ -161,20 +195,20 @@ public class MainMenuEnhancer : MonoBehaviour
         langLabelTxt = CreateTMP(langGo.transform, "LangLabel", "LANGUAGE:", 25f, new Color(1f, 0.86f, 0.35f),
             new Vector2(-215f, 0f), new Vector2(240f, 44f), TextAlignmentOptions.MidlineLeft);
 
-        (enBtnBg, enBtnOutline) = CreateLangButton(langGo.transform, "BtnEnglish", "ENGLISH", new Vector2(50f, 0f), () =>
+        (enBtnBg, enBtnOutline, enBtnTxt) = CreateLangButton(langGo.transform, "BtnEnglish", "ENGLISH", new Vector2(50f, 0f), () =>
         {
             GameLocalization.SetLanguage(GameLanguage.English);
             RefreshLocalizedTexts();
         });
-        (viBtnBg, viBtnOutline) = CreateLangButton(langGo.transform, "BtnVietnamese", "TIẾNG VIỆT", new Vector2(240f, 0f), () =>
+        (viBtnBg, viBtnOutline, viBtnTxt) = CreateLangButton(langGo.transform, "BtnVietnamese", "TIẾNG VIỆT", new Vector2(240f, 0f), () =>
         {
             GameLocalization.SetLanguage(GameLanguage.Vietnamese);
             RefreshLocalizedTexts();
         });
 
         // --- REDESIGNED VOLUME SLIDERS (RowMusic & RowSFX neatly aligned with Horror UI track/fill/handle) ---
-        RestyleAudioRow(settingPanel, "RowMusic", "MUSIC", yPos: 85f);
-        RestyleAudioRow(settingPanel, "RowSFX", "SFX", yPos: 15f);
+        musicLabelTxt = RestyleAudioRow(settingPanel, "RowMusic", "MUSIC", yPos: 85f);
+        sfxLabelTxt = RestyleAudioRow(settingPanel, "RowSFX", "SFX", yPos: 15f);
 
         // Remove the bell icon + checkbox ("TB") from SettingPanel
         var tb = settingPanel.Find("TB");
@@ -200,18 +234,18 @@ public class MainMenuEnhancer : MonoBehaviour
             new Color(1f, 0.84f, 0.32f), new Vector2(0f, 80f), new Vector2(700f, 36f), TextAlignmentOptions.Center);
 
         controlsLeftTxt = CreateTMP(guideGo.transform, "ControlsLeft", "", 22f, new Color(0.92f, 0.95f, 1f),
-            new Vector2(-175f, -16f), new Vector2(340f, 166f), TextAlignmentOptions.TopLeft);
+            new Vector2(-178f, -16f), new Vector2(356f, 166f), TextAlignmentOptions.TopLeft);
         controlsLeftTxt.lineSpacing = 5f;
 
         controlsRightTxt = CreateTMP(guideGo.transform, "ControlsRight", "", 22f, new Color(0.92f, 0.95f, 1f),
-            new Vector2(180f, -16f), new Vector2(350f, 166f), TextAlignmentOptions.TopLeft);
+            new Vector2(184f, -16f), new Vector2(364f, 166f), TextAlignmentOptions.TopLeft);
         controlsRightTxt.lineSpacing = 5f;
     }
 
-    private static void RestyleAudioRow(Transform settingPanel, string rowName, string labelText, float yPos)
+    private static TextMeshProUGUI RestyleAudioRow(Transform settingPanel, string rowName, string labelText, float yPos)
     {
         var rowT = settingPanel.Find(rowName);
-        if (rowT == null) return;
+        if (rowT == null) return null;
 
         var rrt = rowT.GetComponent<RectTransform>();
         if (rrt != null)
@@ -233,11 +267,16 @@ public class MainMenuEnhancer : MonoBehaviour
         if (legacyIcon != null) legacyIcon.gameObject.SetActive(false);
 
         // Clean Horror label on left
+        TextMeshProUGUI audioLbl;
         var oldLbl = rowT.Find("AudioLabel");
         if (oldLbl == null)
         {
-            CreateTMP(rowT, "AudioLabel", labelText, 25f, new Color(0.96f, 0.92f, 0.86f),
-                new Vector2(-245f, 0f), new Vector2(160f, 40f), TextAlignmentOptions.MidlineLeft);
+            audioLbl = CreateTMP(rowT, "AudioLabel", labelText, 28f, new Color(0.96f, 0.92f, 0.86f),
+                new Vector2(-240f, 0f), new Vector2(180f, 42f), TextAlignmentOptions.MidlineLeft);
+        }
+        else
+        {
+            audioLbl = oldLbl.GetComponent<TextMeshProUGUI>();
         }
 
         // Restyle Slider track, crimson fill, and Horror square handle
@@ -284,9 +323,10 @@ public class MainMenuEnhancer : MonoBehaviour
                 }
             }
         }
+        return audioLbl;
     }
 
-    private (Image bg, Outline outline) CreateLangButton(Transform parent, string name, string label, Vector2 pos, UnityEngine.Events.UnityAction onClick)
+    private (Image bg, Outline outline, TextMeshProUGUI labelTxt) CreateLangButton(Transform parent, string name, string label, Vector2 pos, UnityEngine.Events.UnityAction onClick)
     {
         var go = new GameObject(name);
         go.transform.SetParent(parent, false);
@@ -305,8 +345,8 @@ public class MainMenuEnhancer : MonoBehaviour
         var btn = go.AddComponent<Button>();
         btn.onClick.AddListener(onClick);
 
-        CreateTMP(go.transform, "Label", label, 23f, Color.white, Vector2.zero, new Vector2(170f, 38f), TextAlignmentOptions.Center);
-        return (img, outl);
+        var lbl = CreateTMP(go.transform, "Label", label, 26f, Color.white, Vector2.zero, new Vector2(170f, 38f), TextAlignmentOptions.Center);
+        return (img, outl, lbl);
     }
 
     private static TextMeshProUGUI CreateTMP(Transform parent, string name, string text, float size, Color color, Vector2 pos, Vector2 dims, TextAlignmentOptions align)
@@ -342,18 +382,30 @@ public class MainMenuEnhancer : MonoBehaviour
         if (langLabelTxt != null)
         {
             langLabelTxt.text = vi ? "NGÔN NGỮ:" : "LANGUAGE:";
-            langLabelTxt.fontSize = vi ? 25f : 19f;
+            langLabelTxt.fontSize = vi ? 30f : 20f;
         }
+        if (musicLabelTxt != null)
+        {
+            musicLabelTxt.text = vi ? "ÂM NHẠC" : "MUSIC";
+            musicLabelTxt.fontSize = vi ? 29f : 20f;
+        }
+        if (sfxLabelTxt != null)
+        {
+            sfxLabelTxt.text = vi ? "HIỆU ỨNG" : "SFX";
+            sfxLabelTxt.fontSize = vi ? 29f : 20f;
+        }
+        if (enBtnTxt != null) enBtnTxt.fontSize = vi ? 26f : 18f;
+        if (viBtnTxt != null) viBtnTxt.fontSize = vi ? 26f : 18f;
         if (controlsHeaderTxt != null)
         {
             controlsHeaderTxt.text = vi ? "HƯỚNG DẪN CHƠI - ĐIỀU KHIỂN" : "HOW TO PLAY - CONTROLS";
-            controlsHeaderTxt.fontSize = vi ? 27f : 19f;
+            controlsHeaderTxt.fontSize = vi ? 31f : 23f;
         }
         if (aboutBodyTxt != null)
         {
-            aboutBodyTxt.fontSizeMin = vi ? 20f : 14f;
-            aboutBodyTxt.fontSizeMax = vi ? 26f : 19f;
-            aboutBodyTxt.lineSpacing = vi ? 6f : 7f;
+            aboutBodyTxt.fontSizeMin = vi ? 22f : 14f;
+            aboutBodyTxt.fontSizeMax = vi ? 28f : 19f;
+            aboutBodyTxt.lineSpacing = vi ? 5f : 7f;
         }
 
         if (aboutBodyTxt != null)
@@ -381,16 +433,16 @@ public class MainMenuEnhancer : MonoBehaviour
 
         if (controlsLeftTxt != null)
         {
-            controlsLeftTxt.fontSize = vi ? 21f : 14.5f;
-            controlsLeftTxt.lineSpacing = vi ? 5f : 7f;
+            controlsLeftTxt.fontSize = vi ? 25f : 17.5f;
+            controlsLeftTxt.lineSpacing = vi ? 4f : 6f;
             controlsLeftTxt.text = vi
                 ? "<color=#FFD940><b>[A / D]</b></color>  Di chuyển Trái / Phải\n" +
-                  "<color=#FFD940><b>[Space]</b></color>  Nhảy\n" +
+                  "<color=#FFD940><b>[W]</b></color>  Nhảy\n" +
                   "<color=#FFD940><b>[Shift]</b></color>  Lướt / Né đòn (Dash)\n" +
                   "<color=#FFD940><b>[U]</b></color>  Phòng thủ / Đỡ đòn\n" +
                   "<color=#FFD940><b>[R]</b></color>  Uống Bình Máu"
                 : "<color=#FFD940><b>[A / D]</b></color>  Move Left / Right\n" +
-                  "<color=#FFD940><b>[Space]</b></color>  Jump\n" +
+                  "<color=#FFD940><b>[W]</b></color>  Jump\n" +
                   "<color=#FFD940><b>[Shift]</b></color>  Dash / Dodge Roll\n" +
                   "<color=#FFD940><b>[U]</b></color>  Defend / Block\n" +
                   "<color=#FFD940><b>[R]</b></color>  Drink Health Flask";
@@ -398,8 +450,8 @@ public class MainMenuEnhancer : MonoBehaviour
 
         if (controlsRightTxt != null)
         {
-            controlsRightTxt.fontSize = vi ? 21f : 14.5f;
-            controlsRightTxt.lineSpacing = vi ? 5f : 7f;
+            controlsRightTxt.fontSize = vi ? 25f : 17.5f;
+            controlsRightTxt.lineSpacing = vi ? 4f : 6f;
             controlsRightTxt.text = vi
                 ? "<color=#FF7043><b>[J]</b></color>  Đánh thường / Liên hoàn\n" +
                   "<color=#FF7043><b>[K]</b></color>  Đòn chém nặng 3 nhát\n" +
@@ -423,6 +475,118 @@ public class MainMenuEnhancer : MonoBehaviour
         {
             HorrorUITheme.ApplyButton(viBtnBg, primaryRed: vi);
             viBtnOutline.effectColor = vi ? new Color(1f, 0.85f, 0.25f, 1f) : new Color(0.35f, 0.35f, 0.45f, 0.8f);
+        }
+    }
+
+    private void SetupMenuAmbience()
+    {
+        var canvas = Object.FindAnyObjectByType<Canvas>();
+        if (canvas == null) return;
+
+        // Locate MainMenu background image for gentle breathing sway
+        foreach (var img in canvas.GetComponentsInChildren<Image>(true))
+        {
+            string n = img.gameObject.name.ToLowerInvariant();
+            if (n.Contains("background") || n.Contains("bg") || n == "panel" || n == "image")
+            {
+                var rt = img.rectTransform;
+                if (rt != null && rt.rect.width > 900f)
+                {
+                    bgRt = rt;
+                    bgBaseScale = rt.localScale;
+                    break;
+                }
+            }
+        }
+
+        // Remove old particle layer if re-initializing
+        var existingLayer = canvas.transform.Find("MenuAmbientParticles");
+        if (existingLayer != null) Destroy(existingLayer.gameObject);
+        menuParticles.Clear();
+
+        var layer = new GameObject("MenuAmbientParticles");
+        layer.transform.SetParent(canvas.transform, false);
+        var lrt = layer.AddComponent<RectTransform>();
+        lrt.anchorMin = Vector2.zero;
+        lrt.anchorMax = Vector2.one;
+        lrt.offsetMin = Vector2.zero;
+        lrt.offsetMax = Vector2.zero;
+        // Put particles behind buttons/panels but above the background image
+        layer.transform.SetSiblingIndex(bgRt != null ? bgRt.GetSiblingIndex() + 1 : 1);
+
+        // 30 pixel particles: 16 warm fire embers rising on left (Fire Knight's sword) + 14 cold snow motes drifting on right (Citadel)
+        for (int i = 0; i < 30; i++)
+        {
+            bool isEmber = i < 16;
+            var pGo = new GameObject(isEmber ? "Ember_" + i : "Snow_" + i);
+            pGo.transform.SetParent(layer.transform, false);
+            var img = pGo.AddComponent<Image>();
+            img.raycastTarget = false;
+            Color c = isEmber
+                ? Color.Lerp(new Color(1f, 0.42f, 0.12f), new Color(1f, 0.86f, 0.30f), Random.value)
+                : new Color(0.84f, 0.94f, 1f);
+            float baseA = Random.Range(0.45f, 0.88f);
+            img.color = new Color(c.r, c.g, c.b, baseA);
+
+            var prt = img.rectTransform;
+            prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 0.5f);
+            float sz = isEmber ? Random.Range(4f, 8f) : Random.Range(3f, 6f);
+            prt.sizeDelta = new Vector2(sz, sz);
+            prt.anchoredPosition = isEmber
+                ? new Vector2(Random.Range(-640f, 80f), Random.Range(-360f, 360f))
+                : new Vector2(Random.Range(-100f, 660f), Random.Range(-360f, 360f));
+
+            Vector2 vel = isEmber
+                ? new Vector2(Random.Range(8f, 28f), Random.Range(24f, 58f))
+                : new Vector2(Random.Range(-38f, -14f), Random.Range(-32f, -14f));
+
+            menuParticles.Add(new MenuParticle
+            {
+                Rt = prt,
+                Img = img,
+                Vel = vel,
+                Phase = Random.Range(0f, Mathf.PI * 2f),
+                BaseAlpha = baseA
+            });
+        }
+    }
+
+    private void Update()
+    {
+        if (!Application.isPlaying) return;
+        float t = Time.unscaledTime;
+        float dt = Time.unscaledDeltaTime;
+
+        // Gentle breathing float on KNIGHT OF DUNGEON title
+        if (titleRt != null)
+        {
+            float bob = Mathf.Sin(t * 1.8f) * 5f;
+            titleRt.anchoredPosition = new Vector2(titleBasePos.x, titleBasePos.y + bob);
+        }
+
+        // Note: Background animation is now driven by the seamless looping pixel-art video (MainMenuBGInitializer)
+
+        // Drift pixel embers & snow motes
+        for (int i = 0; i < menuParticles.Count; i++)
+        {
+            var p = menuParticles[i];
+            if (p.Rt == null) continue;
+            Vector2 pos = p.Rt.anchoredPosition;
+            pos.x += (p.Vel.x + Mathf.Sin(t * 1.4f + p.Phase) * 10f) * dt;
+            pos.y += p.Vel.y * dt;
+
+            if (pos.x > 680f) pos.x = -660f;
+            if (pos.x < -680f) pos.x = 660f;
+            if (pos.y > 390f) pos.y = -380f;
+            if (pos.y < -390f) pos.y = 380f;
+            p.Rt.anchoredPosition = pos;
+
+            if (p.Img != null)
+            {
+                Color c = p.Img.color;
+                c.a = p.BaseAlpha * (0.65f + 0.35f * Mathf.Sin(t * 3.0f + p.Phase));
+                p.Img.color = c;
+            }
         }
     }
 

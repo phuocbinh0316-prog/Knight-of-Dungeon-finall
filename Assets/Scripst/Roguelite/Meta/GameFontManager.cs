@@ -102,17 +102,10 @@ public static class GameFontManager
         }
     }
 
-    public static TMP_FontAsset PixelTMPFont
+    public static TMP_FontAsset LatinTMPFont
     {
         get
         {
-            if (GameLocalization.IsVietnamese)
-            {
-                var viTmp = VietnameseTMPFont;
-                if (viTmp != null && viTmp.material != null)
-                    return viTmp;
-            }
-
             if (cachedLatinTmpFont == null)
             {
                 cachedLatinTmpFont = Resources.Load<TMP_FontAsset>("Fonts/RasterForge_TMP");
@@ -150,6 +143,21 @@ public static class GameFontManager
                 }
             }
             return cachedLatinTmpFont;
+        }
+    }
+
+    public static TMP_FontAsset PixelTMPFont
+    {
+        get
+        {
+            if (GameLocalization.IsVietnamese)
+            {
+                var viTmp = VietnameseTMPFont;
+                if (viTmp != null && viTmp.material != null)
+                    return viTmp;
+            }
+
+            return LatinTMPFont;
         }
     }
 
@@ -214,8 +222,16 @@ public static class GameFontManager
             for (int i = 0; i < allTmp.Length; i++)
             {
                 if (allTmp[i] == null) continue;
-                // Keep the main English title logo in RasterForge
-                if (allTmp[i].gameObject.name == "GameName" && cachedLatinTmpFont != null) continue;
+                // Keep the main English title logo ALWAYS uppercase in bold RasterForge
+                if (allTmp[i].gameObject.name == "GameName")
+                {
+                    if (!string.IsNullOrEmpty(allTmp[i].text))
+                        allTmp[i].text = allTmp[i].text.ToUpperInvariant();
+                    var logoFont = LatinTMPFont;
+                    if (logoFont != null && allTmp[i].font != logoFont)
+                        allTmp[i].font = logoFont;
+                    continue;
+                }
                 if (allTmp[i].font != tmpFont)
                     allTmp[i].font = tmpFont;
             }

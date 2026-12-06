@@ -99,26 +99,26 @@ public class ScrollUpgradeUI : MonoBehaviour
         subText = CreateFittedText(panelRoot.transform, "Choose 1 Power Path - Click or Press [1] [2] [3]", 16, 22, new Color(0.78f, 0.82f, 0.92f), TextAlignmentOptions.Center);
         SetCenterBox(subText.rectTransform, new Vector2(0, 198), new Vector2(980, 32));
 
-        // 3 Upgrade cards matching Fire Knight (larger cards & text for crisp readability!)
+        // 3 Upgrade cards matching Fire Knight (pixel-art badges + dimmed pixel watermark backgrounds!)
         CreateDeadCellsCard(panelRoot.transform, new Vector2(-312, -24),
-            new Color(0.88f, 0.22f, 0.28f), "1", "BRUTALITY",
+            new Color(0.88f, 0.22f, 0.28f), "1", "BRUTALITY", "CursedSkills/fire_orb",
             out brutalityTitleTxt, out brutalityStatTxt, out brutalityDescTxt, out brutalityFootTxt,
             () => Pick(ScrollStatType.Brutality));
 
         CreateDeadCellsCard(panelRoot.transform, new Vector2(0, -24),
-            new Color(0.62f, 0.32f, 0.95f), "2", "TACTICS",
+            new Color(0.62f, 0.32f, 0.95f), "2", "TACTICS", "CursedSkills/storm_cloud",
             out tacticsTitleTxt, out tacticsStatTxt, out tacticsDescTxt, out tacticsFootTxt,
             () => Pick(ScrollStatType.Tactics));
 
         CreateDeadCellsCard(panelRoot.transform, new Vector2(312, -24),
-            new Color(0.22f, 0.78f, 0.45f), "3", "SURVIVAL",
+            new Color(0.22f, 0.78f, 0.45f), "3", "SURVIVAL", "SkillIcons/skill_flask",
             out survivalTitleTxt, out survivalStatTxt, out survivalDescTxt, out survivalFootTxt,
             () => Pick(ScrollStatType.Survival));
 
         panelRoot.SetActive(false);
     }
 
-    private void CreateDeadCellsCard(Transform parent, Vector2 pos, Color accent, string keyTag, string title,
+    private void CreateDeadCellsCard(Transform parent, Vector2 pos, Color accent, string keyTag, string title, string watermarkResPath,
         out TextMeshProUGUI titleTxt, out TextMeshProUGUI statTxt, out TextMeshProUGUI descTxt, out TextMeshProUGUI footTxt, Action onClick)
     {
         const float cardW = 290f;
@@ -144,20 +144,18 @@ public class ScrollUpgradeUI : MonoBehaviour
         btn.onClick.AddListener(() => onClick());
 
         // --- DẢI 1: HEADER (58px trên cùng) ---
-        var headerBand = CreateBand(card.transform, "HeaderBand", 0f, 58f, new Color(0.08f, 0.1f, 0.18f, 1f));
+        var headerBand = CreateBand(card.transform, "HeaderBand", 0f, 58f, new Color(0.08f, 0.08f, 0.12f, 0.96f));
+        // Ô vuông pixel HorrorUI cho số phím [1] [2] [3] (chuẩn pixel art thay vì ô phẳng!)
         var iconBox = new GameObject("KeyBadge");
         iconBox.transform.SetParent(headerBand.transform, false);
         var iconImg = iconBox.AddComponent<Image>();
-        iconImg.color = new Color(accent.r * 0.35f, accent.g * 0.35f, accent.b * 0.35f, 1f);
+        HorrorUITheme.ApplySquareSlot(iconImg, tint: Color.Lerp(Color.white, accent, 0.45f));
         var ir = iconImg.rectTransform;
         ir.anchorMin = new Vector2(0, 0.5f);
         ir.anchorMax = new Vector2(0, 0.5f);
         ir.pivot = new Vector2(0, 0.5f);
-        ir.anchoredPosition = new Vector2(12, 0);
-        ir.sizeDelta = new Vector2(36, 36);
-        var iOut = iconBox.AddComponent<Outline>();
-        iOut.effectColor = accent;
-        iOut.effectDistance = new Vector2(1.5f, -1.5f);
+        ir.anchoredPosition = new Vector2(10, 0);
+        ir.sizeDelta = new Vector2(40, 40);
 
         var keyTxt = CreateFittedText(iconBox.transform, keyTag, 18, 24, Color.white, TextAlignmentOptions.Center);
         StretchFill(keyTxt.rectTransform, 2, 2, 2, 2);
@@ -167,13 +165,33 @@ public class ScrollUpgradeUI : MonoBehaviour
         StretchFill(titleTxt.rectTransform, 58, 10, 6, 6);
 
         // --- DẢI 2: STAT STRIP (72px màu nhấn) ---
-        var statBand = CreateBand(card.transform, "StatBand", 58f, 72f, new Color(accent.r * 0.32f, accent.g * 0.28f, accent.b * 0.38f, 0.95f));
+        var statBand = CreateBand(card.transform, "StatBand", 58f, 72f, new Color(accent.r * 0.32f, accent.g * 0.28f, accent.b * 0.38f, 0.92f));
         statTxt = CreateFittedText(statBand.transform, "", 14f, 19.5f, Color.white, TextAlignmentOptions.Left);
         StretchFill(statTxt.rectTransform, 14, 14, 6, 6);
 
-        // --- DẢI 3: MÔ TẢ CHI TIẾT (162px nền tối sâu) ---
-        var bodyBand = CreateBand(card.transform, "BodyBand", 130f, 162f, new Color(0.04f, 0.06f, 0.11f, 1f));
-        descTxt = CreateFittedText(bodyBand.transform, "", 14f, 19f, new Color(0.90f, 0.93f, 0.98f), TextAlignmentOptions.TopLeft);
+        // --- DẢI 3: MÔ TẢ CHI TIẾT (162px nền tối sâu + hình nền mờ pixel art chống trống trải!) ---
+        var bodyBand = CreateBand(card.transform, "BodyBand", 130f, 162f, new Color(0.05f, 0.05f, 0.09f, 0.95f));
+
+        // Hình nền mờ pixel art ở góc dưới phải của phần mô tả
+        var wmSprite = Resources.Load<Sprite>(watermarkResPath);
+        if (wmSprite != null)
+        {
+            var wmGo = new GameObject("PixelWatermark");
+            wmGo.transform.SetParent(bodyBand.transform, false);
+            var wmImg = wmGo.AddComponent<Image>();
+            wmImg.sprite = wmSprite;
+            wmImg.preserveAspect = true;
+            wmImg.raycastTarget = false;
+            wmImg.color = new Color(accent.r * 0.7f + 0.3f, accent.g * 0.7f + 0.3f, accent.b * 0.7f + 0.3f, 0.16f);
+            var wmRt = wmImg.rectTransform;
+            wmRt.anchorMin = new Vector2(1f, 0f);
+            wmRt.anchorMax = new Vector2(1f, 0f);
+            wmRt.pivot = new Vector2(1f, 0f);
+            wmRt.anchoredPosition = new Vector2(-12f, 8f);
+            wmRt.sizeDelta = new Vector2(118f, 118f);
+        }
+
+        descTxt = CreateFittedText(bodyBand.transform, "", 14f, 19f, new Color(0.92f, 0.94f, 0.98f), TextAlignmentOptions.TopLeft);
         StretchFill(descTxt.rectTransform, 14, 14, 10, 8);
 
         // Đường kẻ ngang mảnh ở đáy phần mô tả

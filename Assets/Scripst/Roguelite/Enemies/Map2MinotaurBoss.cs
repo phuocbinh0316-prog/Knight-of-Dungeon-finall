@@ -16,14 +16,14 @@ public class Map2MinotaurBoss : MonoBehaviour, IDamageable
 {
     [Header("Boss Identity & Stats")]
     [SerializeField] private string bossTitle = "MINOTAUR WARLORD";
-    [SerializeField] private float maxHealth = 320f;
-    [SerializeField] private float moveSpeed = 3.2f;
-    [SerializeField] private float chargeSpeed = 9.2f;
+    [SerializeField] private float maxHealth = 150f;
+    [SerializeField] private float moveSpeed = 2.6f;
+    [SerializeField] private float chargeSpeed = 7.4f;
     [SerializeField] private float awakeningDistance = 13.5f;
     [SerializeField] private float attackRange = 3.6f;
-    [SerializeField] private float cleaveDamage1 = 3f;
-    [SerializeField] private float cleaveDamage2 = 4f;
-    [SerializeField] private float chargeDamage = 4f;
+    [SerializeField] private float cleaveDamage1 = 2f;
+    [SerializeField] private float cleaveDamage2 = 2.5f;
+    [SerializeField] private float chargeDamage = 2.5f;
     [SerializeField] private GameObject keyPrefab;
 
     private enum BossState { Dormant, Intro, Idle, Walk, Atk1, Charge, Death }
@@ -130,10 +130,13 @@ public class Map2MinotaurBoss : MonoBehaviour, IDamageable
             return;
         }
 
-        // Keep serialized inspector values capped to balanced Boss damage in case older scene values were saved
-        cleaveDamage1 = Mathf.Min(cleaveDamage1, 3f);
-        cleaveDamage2 = Mathf.Min(cleaveDamage2, 4f);
-        chargeDamage = Mathf.Min(chargeDamage, 4f);
+        // Keep serialized inspector values capped to balanced Boss stats in case older scene values were saved
+        maxHealth = Mathf.Min(maxHealth, 150f);
+        moveSpeed = Mathf.Min(moveSpeed, 2.6f);
+        chargeSpeed = Mathf.Min(chargeSpeed, 7.4f);
+        cleaveDamage1 = Mathf.Min(cleaveDamage1, 2f);
+        cleaveDamage2 = Mathf.Min(cleaveDamage2, 2.5f);
+        chargeDamage = Mathf.Min(chargeDamage, 2.5f);
 
         currentHp = maxHealth;
         alive = true;

@@ -17,23 +17,23 @@ public class PatrolBoss : MonoBehaviour
     [SerializeField] private Transform player;
     [SerializeField] private float attackRange = 12f;
     [SerializeField] private float retrieveDistance = 2.7f;
-    [SerializeField] private float chaseSpeed = 4f;
+    [SerializeField] private float chaseSpeed = 3.1f;
 
     [Header("Combat")]
     [SerializeField] private Transform attackPoint;
     [SerializeField] private float attackRadius = 1.6f;
     [SerializeField] private LayerMask LayerPlayer;
-    [SerializeField] private float damageE = 6f;
-    [SerializeField] private float maxHealth = 450f;
+    [SerializeField] private float damageE = 3.5f;
+    [SerializeField] private float maxHealth = 160f;
     [SerializeField] private Image hpBar;
-    [SerializeField] private float meleeCooldown = 1.55f;
+    [SerializeField] private float meleeCooldown = 2.05f;
     public GameObject coinPrefab;
 
     [Header("Frost Guardian Encounter")]
     [SerializeField] private string bossTitle = "FROST GUARDIAN";
     [SerializeField] private float awakeningDistance = 14f;
-    [SerializeField] private float phase1SkillCooldown = 5.4f;
-    [SerializeField] private float phase2SkillCooldown = 3.25f;
+    [SerializeField] private float phase1SkillCooldown = 7.2f;
+    [SerializeField] private float phase2SkillCooldown = 4.8f;
 
     public string BossTitle => bossTitle;
     public float CurrentHp => currentHp;
@@ -73,6 +73,14 @@ public class PatrolBoss : MonoBehaviour
 
     private void Start()
     {
+        // Cap serialized scene values so Frost Guardian stays fair & balanced
+        maxHealth = Mathf.Min(maxHealth, 160f);
+        damageE = Mathf.Min(damageE, 3.5f);
+        chaseSpeed = Mathf.Min(chaseSpeed, 3.1f);
+        meleeCooldown = Mathf.Max(meleeCooldown, 2.05f);
+        phase1SkillCooldown = Mathf.Max(phase1SkillCooldown, 7.2f);
+        phase2SkillCooldown = Mathf.Max(phase2SkillCooldown, 4.8f);
+
         currentHp = maxHealth;
         if (player == null)
         {

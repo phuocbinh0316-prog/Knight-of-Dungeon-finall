@@ -327,9 +327,12 @@ public class Player : MonoBehaviour
             coyoteTimer -= Time.deltaTime;
         }
 
-        // Nhấn [S + Space] khi đang ĐỨNG TRÊN BỆ MỎNG -> Nhảy xuyên xuống dưới (Drop-Through Platform)
-        bool downHeld = Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow) || Input.GetAxisRaw("Vertical") < -0.5f;
-        if (isGround && downHeld && (Input.GetButtonDown("Jump") || Input.GetKeyDown(KeyCode.Space)))
+        bool jumpDown = Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow);
+        bool jumpUp = Input.GetKeyUp(KeyCode.W) || Input.GetKeyUp(KeyCode.UpArrow);
+
+        // Nhấn [S + W] khi đang ĐỨNG TRÊN BỆ MỎNG -> Nhảy xuyên xuống dưới (Drop-Through Platform)
+        bool downHeld = Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow);
+        if (isGround && downHeld && jumpDown)
         {
             if (TryDropThroughPlatform())
             {
@@ -339,8 +342,8 @@ public class Player : MonoBehaviour
             }
         }
 
-        // Jump Buffering: bấm Space sớm trước khi chạm đất vẫn ăn phím ngay khi đáp
-        if (Input.GetButtonDown("Jump"))
+        // Jump Buffering: bấm W sớm trước khi chạm đất vẫn ăn phím ngay khi đáp
+        if (jumpDown)
         {
             jumpBufferTimer = jumpBufferTime;
         }
@@ -382,7 +385,7 @@ public class Player : MonoBehaviour
             if (AudioManager.Instance != null) AudioManager.Instance.SFX_Jump();
         }
         // Ưu tiên 3: Nhảy đúp trên không (Double Jump)
-        else if (Input.GetButtonDown("Jump") && !isGround && !downHeld && jumpCount <= 1)
+        else if (jumpDown && !isGround && !downHeld && jumpCount <= 1)
         {
             doubleJumpPressed = true;
             jumpCount = 2;
@@ -393,8 +396,8 @@ public class Player : MonoBehaviour
             if (AudioManager.Instance != null) AudioManager.Instance.SFX_Jump();
         }
 
-        // Variable Jump Height: Nhả phím Space sớm khi đang bay lên -> cắt bớt lực nhảy để nhảy thấp linh hoạt
-        if (Input.GetButtonUp("Jump") && rb != null && rb.linearVelocity.y > 0.5f)
+        // Variable Jump Height: Nhả phím W sớm khi đang bay lên -> cắt bớt lực nhảy để nhảy thấp linh hoạt
+        if (jumpUp && rb != null && rb.linearVelocity.y > 0.5f)
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, rb.linearVelocity.y * variableJumpCut);
         }
@@ -778,13 +781,15 @@ public class Player : MonoBehaviour
         if (dash != null && dash.IsInvulnerable) return;
         if (groundSlam != null && groundSlam.IsSlamming) return;
 
-        // Fire Knight Defend [L] (tính ở các frame cuối của animation Defend): đỡ trọn đòn tấn công (0 sát thương)!
-        if (fireKnight != null && fireKnight.IsDefending)
+        // Fire Knight Defend [U]: đỡ trọn 100% sát thương từ mọi quái vật và Boss ngay lập tức!
+        if ((fireKnight != null && fireKnight.IsDefending) || Input.GetKey(KeyCode.U))
         {
+            hurtInvulnerableUntil = Time.time + 0.18f;
             CombatVFX.SpawnBurst(transform.position + new Vector3(facingRight ? 0.8f : -0.8f, 1.1f, 0f), new Color(1f, 0.82f, 0.28f, 1f), 10, 2f, 5.5f, 0.15f, 0.25f, 2f);
-            DamagePopup.SpawnText(transform.position + Vector3.up * 2.2f, "BLOCKED!", new Color(1f, 0.88f, 0.35f), 6.0f);
+            DamagePopup.SpawnText(transform.position + Vector3.up * 2.2f, GameLocalization.IsVietnamese ? "ĐỠ ĐÒN!" : "BLOCKED!", new Color(1f, 0.88f, 0.35f), 6.0f);
             CameraShake.Shake(0.14f);
             if (AudioManager.Instance != null) AudioManager.Instance.SFX_Hit();
+            KillStreakManager.Get().RegisterParry();
             return;
         }
         if (Time.time < hurtInvulnerableUntil) return; // Khung bất tử ngắn sau khi trúng đòn tránh bị quái đánh cộng dồn

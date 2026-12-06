@@ -15,12 +15,14 @@ public class RunManager : MonoBehaviour
 
     public event Action onChanged;
 
+    public static RunManager Existing => instance;
+
     public static RunManager Get()
     {
         if (instance == null)
         {
             var go = new GameObject("RunManager");
-            DontDestroyOnLoad(go);
+            if (Application.isPlaying) DontDestroyOnLoad(go);
             instance = go.AddComponent<RunManager>();
         }
         return instance;

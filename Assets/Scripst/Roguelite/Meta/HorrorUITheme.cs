@@ -291,6 +291,34 @@ public static class HorrorUITheme
         if (go == null) return 0;
         var img = go.GetComponent<Image>();
         if (img == null) return 0;
+
+        // Close buttons ("X", "X (1)"): crisp red square + unmistakable white "X" label
+        bool isCloseBtn = exactName == "X" || exactName.StartsWith("X ");
+        if (isCloseBtn)
+        {
+            ApplyButton(img, primaryRed: true, tint: new Color(0.95f, 0.28f, 0.28f, 1f));
+            var existingTmp = go.GetComponentInChildren<TMP_Text>(true);
+            if (existingTmp == null)
+            {
+                var lblGo = new GameObject("CloseXLabel");
+                lblGo.transform.SetParent(go.transform, false);
+                existingTmp = lblGo.AddComponent<TextMeshProUGUI>();
+            }
+            GameFontManager.Apply(existingTmp);
+            existingTmp.text = "X";
+            existingTmp.fontSize = 30f;
+            existingTmp.fontStyle = FontStyles.Bold;
+            existingTmp.color = Color.white;
+            existingTmp.alignment = TextAlignmentOptions.Center;
+            existingTmp.raycastTarget = false;
+            var lrt = existingTmp.rectTransform;
+            lrt.anchorMin = Vector2.zero;
+            lrt.anchorMax = Vector2.one;
+            lrt.offsetMin = Vector2.zero;
+            lrt.offsetMax = Vector2.zero;
+            return 1;
+        }
+
         ApplySquareSlot(img);
         return 1;
     }
@@ -433,8 +461,8 @@ public static class HorrorUITheme
         if (primaryBtn == null && btns.Count > 0) primaryBtn = btns[0];
         if (menuBtn == null && btns.Count > 1) menuBtn = btns[1] == primaryBtn ? btns[0] : btns[1];
 
-        float startY = 45f;
-        float stepY = Mathf.Max(165f, pauseButtonSize.y + 44f);
+        float startY = -125f;
+        float stepY = Mathf.Max(155f, pauseButtonSize.y + 38f);
         if (primaryBtn != null)
         {
             primaryBtn.transform.SetParent(panel, false);
@@ -469,10 +497,11 @@ public static class HorrorUITheme
         }
 
         // 2. Route every TMP_Text cleanly using includeInactive: true + name/text matching
+        bool isWinPanel = panel.name.ToLowerInvariant().Contains("win");
         var allTmps = new List<TMP_Text>(panel.GetComponentsInChildren<TMP_Text>(true));
         foreach (var tmp in allTmps)
         {
-            if (tmp == null) continue;
+            if (tmp == null || tmp.gameObject.name == "GameEndStatsText") continue;
             string tn = tmp.gameObject.name.ToLowerInvariant();
             string tx = (tmp.text ?? "").Trim().ToUpperInvariant();
             var parentBtn = tmp.GetComponentInParent<Button>(true);
@@ -485,15 +514,17 @@ public static class HorrorUITheme
             {
                 tmp.transform.SetParent(panel, false);
                 bool vi = GameLocalization.IsVietnamese;
+                if (tx.Contains("WIN") || tx.Contains("CHIEN THANG") || tx.Contains("CHIẾN THẮNG")) isWinPanel = true;
                 GameFontManager.Apply(tmp);
                 tmp.margin = Vector4.zero;
-                tmp.text = (tx.Contains("WIN") || tx.Contains("CHIEN THANG") || tx.Contains("CHIẾN THẮNG"))
+                tmp.text = isWinPanel
                     ? (vi ? "CHIẾN THẮNG" : "YOU WIN")
                     : (vi ? "THẤT BẠI" : "GAME OVER");
+                tmp.color = isWinPanel ? new Color(1f, 0.86f, 0.28f, 1f) : new Color(0.95f, 0.22f, 0.22f, 1f);
                 tmp.textWrappingMode = TextWrappingModes.NoWrap;
                 tmp.enableAutoSizing = true;
-                tmp.fontSizeMin = 36f;
-                tmp.fontSizeMax = 72f;
+                tmp.fontSizeMin = 42f;
+                tmp.fontSizeMax = 78f;
                 tmp.alignment = TextAlignmentOptions.Center;
                 var trt = tmp.rectTransform;
                 if (trt != null)
@@ -501,8 +532,8 @@ public static class HorrorUITheme
                     trt.anchorMin = new Vector2(0.5f, 0.5f);
                     trt.anchorMax = new Vector2(0.5f, 0.5f);
                     trt.pivot = new Vector2(0.5f, 0.5f);
-                    trt.anchoredPosition = new Vector2(0f, panelSize.y * 0.28f);
-                    trt.sizeDelta = new Vector2(panelSize.x - 100f, 140f);
+                    trt.anchoredPosition = new Vector2(0f, panelSize.y * 0.20f);
+                    trt.sizeDelta = new Vector2(panelSize.x - 100f, 120f);
                     trt.localScale = Vector3.one;
                 }
             }
@@ -520,6 +551,96 @@ public static class HorrorUITheme
                 PlaceCenteredButtonLabel(tmp, menuBtn.transform, vi ? "MENU CHÍNH" : "MAIN MENU");
             }
         }
+
+        // 3. Decorate Game Over / Game Win panel (pixel Skull Emblem + crimson divider + compact Run Stats box)
+        DecorateGameEndPanel(panel, panelSize, isWinPanel);
+    }
+
+    private static void DecorateGameEndPanel(Transform panel, Vector2 panelSize, bool isWin)
+    {
+        // A. Pixel Horror Skull Emblem at top center
+        var skullTr = panel.Find("GameEndSkullEmblem");
+        GameObject skullGo = skullTr != null ? skullTr.gameObject : new GameObject("GameEndSkullEmblem");
+        if (skullTr == null) skullGo.transform.SetParent(panel, false);
+        var skullImg = skullGo.GetComponent<Image>() ?? skullGo.AddComponent<Image>();
+        var skullSp = Resources.Load<Sprite>("HorrorUI/horror_skull_emblem");
+        if (skullSp != null)
+        {
+            skullImg.sprite = skullSp;
+            skullImg.preserveAspect = true;
+            skullImg.color = isWin ? new Color(1f, 0.88f, 0.35f, 1f) : new Color(0.95f, 0.90f, 0.90f, 1f);
+            skullImg.raycastTarget = false;
+            var srt = skullImg.rectTransform;
+            srt.anchorMin = srt.anchorMax = srt.pivot = new Vector2(0.5f, 0.5f);
+            srt.anchoredPosition = new Vector2(0f, panelSize.y * 0.35f);
+            srt.sizeDelta = new Vector2(128f, 128f);
+            srt.localScale = Vector3.one;
+        }
+        else
+        {
+            skullGo.SetActive(false);
+        }
+
+        // B. Crimson/Gold pixel divider pill beneath title
+        var divTr = panel.Find("GameEndDivider");
+        GameObject divGo = divTr != null ? divTr.gameObject : new GameObject("GameEndDivider");
+        if (divTr == null) divGo.transform.SetParent(panel, false);
+        var divImg = divGo.GetComponent<Image>() ?? divGo.AddComponent<Image>();
+        if (PillRed != null)
+        {
+            divImg.sprite = PillRed;
+            divImg.type = Image.Type.Sliced;
+            divImg.pixelsPerUnitMultiplier = 0.35f;
+        }
+        divImg.color = isWin ? new Color(1f, 0.82f, 0.25f, 0.95f) : new Color(0.85f, 0.18f, 0.22f, 0.95f);
+        divImg.raycastTarget = false;
+        var drt = divImg.rectTransform;
+        drt.anchorMin = drt.anchorMax = drt.pivot = new Vector2(0.5f, 0.5f);
+        drt.anchoredPosition = new Vector2(0f, panelSize.y * 0.115f);
+        drt.sizeDelta = new Vector2(panelSize.x - 180f, 14f);
+        drt.localScale = Vector3.one;
+
+        // C. Compact dark inset Run Stats box between title and buttons (eliminates dead empty space!)
+        var statsTr = panel.Find("GameEndStatsBox");
+        GameObject statsGo = statsTr != null ? statsTr.gameObject : new GameObject("GameEndStatsBox");
+        if (statsTr == null) statsGo.transform.SetParent(panel, false);
+        var statsImg = statsGo.GetComponent<Image>() ?? statsGo.AddComponent<Image>();
+        ApplyButton(statsImg, primaryRed: false, tint: new Color(0.24f, 0.22f, 0.26f, 0.92f));
+        statsImg.raycastTarget = false;
+        var sbrt = statsImg.rectTransform;
+        sbrt.anchorMin = sbrt.anchorMax = sbrt.pivot = new Vector2(0.5f, 0.5f);
+        sbrt.anchoredPosition = new Vector2(0f, 36f);
+        sbrt.sizeDelta = new Vector2(panelSize.x - 150f, 138f);
+        sbrt.localScale = Vector3.one;
+
+        var txtTr = statsGo.transform.Find("GameEndStatsText");
+        GameObject txtGo = txtTr != null ? txtTr.gameObject : new GameObject("GameEndStatsText");
+        if (txtTr == null) txtGo.transform.SetParent(statsGo.transform, false);
+        var stTmp = txtGo.GetComponent<TextMeshProUGUI>() ?? txtGo.AddComponent<TextMeshProUGUI>();
+        GameFontManager.Apply(stTmp);
+        bool vi = GameLocalization.IsVietnamese;
+        var ks = KillStreakManager.Existing;
+        var rm = RunManager.Existing;
+        int kills = ks != null ? ks.TotalKills : 0;
+        int gold = rm != null ? rm.Gold : 0;
+        float sec = ks != null ? ks.GetElapsedSeconds() : 0f;
+        int mins = Mathf.FloorToInt(sec / 60f);
+        int remSec = Mathf.FloorToInt(sec % 60f);
+        stTmp.text = vi
+            ? $"<color=#FFD940>QUÁI ĐÃ HẠ:</color>  <b>{kills}</b>    <color=#FFD940>VÀNG:</color>  <b>{gold} G</b>\n<color=#86E8FF>THỜI GIAN:</color>  <b>{mins:00}:{remSec:00}</b>"
+            : $"<color=#FFD940>KILLS:</color>  <b>{kills}</b>    <color=#FFD940>GOLD:</color>  <b>{gold} G</b>\n<color=#86E8FF>TIME:</color>  <b>{mins:00}:{remSec:00}</b>";
+        stTmp.color = new Color(0.95f, 0.94f, 0.92f, 1f);
+        stTmp.alignment = TextAlignmentOptions.Center;
+        stTmp.enableAutoSizing = true;
+        stTmp.fontSizeMin = vi ? 24f : 18f;
+        stTmp.fontSizeMax = vi ? 38f : 28f;
+        stTmp.lineSpacing = 12f;
+        stTmp.raycastTarget = false;
+        var trt2 = stTmp.rectTransform;
+        trt2.anchorMin = Vector2.zero;
+        trt2.anchorMax = Vector2.one;
+        trt2.offsetMin = new Vector2(18f, 10f);
+        trt2.offsetMax = new Vector2(-18f, -10f);
     }
 
     private static void PlaceCenteredButtonLabel(TMP_Text tmp, Transform btnParent, string text)

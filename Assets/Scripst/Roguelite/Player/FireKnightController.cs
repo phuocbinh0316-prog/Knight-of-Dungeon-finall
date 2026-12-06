@@ -60,8 +60,8 @@ public class FireKnightController : MonoBehaviour
 
     private readonly HashSet<int> firedHitFrames = new HashSet<int>();
 
-    // Chỉ tính đỡ đòn ở các frame cuối của animation Defend (frame 5..9 trong 10 frame 09_defend)
-    public bool IsDefending => state == AnimState.Defend && frameIndex >= 5;
+    // Đỡ đòn kích hoạt ngay lập tức khi bấm/giữ phím U (không còn độ trễ 0.5s chờ frame 5)
+    public bool IsDefending => !isDead && (state == AnimState.Defend || defendHeld);
     public bool IsActionLocked => actionLocked;
     public bool IsAttacking => state == AnimState.Atk1 || state == AnimState.Atk2 || state == AnimState.Atk3 || state == AnimState.AirAtk || state == AnimState.SpAtk;
 
@@ -153,13 +153,13 @@ public class FireKnightController : MonoBehaviour
         if (player == null) return;
         if (ScrollUpgradeUI.IsOpen || MutationSystem.IsPickerOpen || CursedSkillUI.IsOpen) return;
 
-        // [U] — DEFEND (giữ phím U để thủ liên tục)
+        // [U] — DEFEND (bấm hoặc giữ phím U để đỡ trọn đòn đánh của quái & boss ngay lập tức)
         defendHeld = Input.GetKey(KeyCode.U);
-        if (Input.GetKeyDown(KeyCode.U))
+        if (Input.GetKeyDown(KeyCode.U) || (defendHeld && state != AnimState.Defend && (dash == null || !dash.IsDashing)))
         {
             jComboQueued = false;
             jLoopToAtk1 = false;
-            defendMinUntil = Time.time + 0.55f;
+            defendMinUntil = Time.time + 0.35f;
             EnterState(AnimState.Defend, lockAction: true);
             return;
         }
@@ -350,7 +350,7 @@ public class FireKnightController : MonoBehaviour
             case AnimState.Atk3:     return 10f;
             case AnimState.AirAtk:   return 10f;
             case AnimState.SpAtk:    return 6.5f; // Animation chiêu đặc biệt [L] chậm, uy lực (~2.77s)
-            case AnimState.Defend:   return 10f;
+            case AnimState.Defend:   return 18f;
             case AnimState.TakeHit:  return 10f;
             case AnimState.Death:    return 10f;
             default:                 return 10f;

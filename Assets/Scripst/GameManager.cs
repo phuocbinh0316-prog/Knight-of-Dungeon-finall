@@ -129,17 +129,18 @@ public class GameManager : MonoBehaviour
         UpdateScore();
         //ko nhận inputs
         Time.timeScale = 1;
-        KillStreakManager.Get().ResetStats();
-        MutationSystem.ResetRun();
         CurseSystem.ResetCurse();
         string activeName = SceneManager.GetActiveScene().name;
         if (activeName == "Run")
         {
+            KillStreakManager.Get().ResetStats();
+            MutationSystem.ResetRun();
             RunManager.Get().ResetRun();
             SceneTransition.Load("Run");
             return;
         }
-        RunManager.Get().ResetRun();
+        // Khi chết bấm Chơi Lại trong màn chơi: GIỮ NGUYÊN toàn bộ Lõi đã chọn (Cuộn Sức Mạnh, Di Vật/Mutation, Kỹ Năng Bị Động Rương Nguyền Rủa & Vàng)
+        KillStreakManager.Get().ResetStreakOnly();
         SceneTransition.Load(string.IsNullOrEmpty(activeName) ? "map 1" : activeName);
     }
 
@@ -183,7 +184,16 @@ public class GameManager : MonoBehaviour
         else
         {
             RunManager.Get().NextDepth();
-            SceneTransition.Load(System.IO.Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(nextIndex)));
+            string curNorm = SceneManager.GetActiveScene().name.ToLowerInvariant().Replace(" ", "");
+            string nextScene = System.IO.Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(nextIndex));
+            string nextNorm = nextScene.ToLowerInvariant().Replace(" ", "");
+
+            if (curNorm == "map1" && nextNorm == "map2")
+                StoryIntroCutscene.PlayTransition("map1_to_map2", nextScene);
+            else if (curNorm == "map2" && nextNorm == "map3")
+                StoryIntroCutscene.PlayTransition("map2_to_map3", nextScene);
+            else
+                SceneTransition.Load(nextScene);
         }
     }
 }

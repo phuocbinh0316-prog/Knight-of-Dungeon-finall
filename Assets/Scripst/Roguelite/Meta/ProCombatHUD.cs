@@ -15,6 +15,7 @@ public class ProCombatHUD : MonoBehaviour
     private static ProCombatHUD instance;
     private static PatrolBoss activeBoss;
     private static Map2MinotaurBoss activeMinotaurBoss;
+    private static Map3DemonBoss activeDemonBoss;
 
     private Player player;
     private DashRoll dash;
@@ -151,6 +152,8 @@ public class ProCombatHUD : MonoBehaviour
             instance.bossBarRoot.SetActive(true);
             instance.bossTrailAmount = boss.MaxHealth > 0f ? boss.CurrentHp / boss.MaxHealth : 1f;
         }
+        if (boss != null && AudioManager.Instance != null)
+            AudioManager.Instance.StartBossMusic();
     }
 
     public static void UnregisterBoss(PatrolBoss boss)
@@ -160,6 +163,8 @@ public class ProCombatHUD : MonoBehaviour
         {
             instance.bossBarRoot.SetActive(false);
         }
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.StopBossMusicFadeOut();
     }
 
     public static void ShowRunSummary(bool isVictory)
@@ -852,13 +857,38 @@ public class ProCombatHUD : MonoBehaviour
             instance.bossTrailAmount = 1f;
             instance.bossBarRoot.SetActive(true);
         }
+        if (boss != null && AudioManager.Instance != null)
+            AudioManager.Instance.StartBossMusic();
     }
 
     public static void UnregisterCustomBoss(Map2MinotaurBoss boss)
     {
         if (activeMinotaurBoss == boss) activeMinotaurBoss = null;
-        if (instance != null && instance.bossBarRoot != null && activeBoss == null && activeMinotaurBoss == null)
+        if (instance != null && instance.bossBarRoot != null && activeBoss == null && activeMinotaurBoss == null && activeDemonBoss == null)
             instance.bossBarRoot.SetActive(false);
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.StopBossMusicFadeOut();
+    }
+
+    public static void RegisterDemonBoss(Map3DemonBoss boss)
+    {
+        activeDemonBoss = boss;
+        if (instance != null && instance.bossBarRoot != null)
+        {
+            instance.bossTrailAmount = 1f;
+            instance.bossBarRoot.SetActive(true);
+        }
+        if (boss != null && AudioManager.Instance != null)
+            AudioManager.Instance.StartBossMusic();
+    }
+
+    public static void UnregisterDemonBoss(Map3DemonBoss boss)
+    {
+        if (activeDemonBoss == boss) activeDemonBoss = null;
+        if (instance != null && instance.bossBarRoot != null && activeBoss == null && activeMinotaurBoss == null && activeDemonBoss == null)
+            instance.bossBarRoot.SetActive(false);
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.StopBossMusicFadeOut();
     }
 
     private void UpdateBossBar()
@@ -867,8 +897,9 @@ public class ProCombatHUD : MonoBehaviour
 
         bool hasPatrolBoss = activeBoss != null && activeBoss.IsAlive;
         bool hasMinoBoss = activeMinotaurBoss != null && activeMinotaurBoss.IsAlive;
+        bool hasDemonBoss = activeDemonBoss != null && activeDemonBoss.IsAlive;
 
-        if (!hasPatrolBoss && !hasMinoBoss)
+        if (!hasPatrolBoss && !hasMinoBoss && !hasDemonBoss)
         {
             if (bossBarRoot.activeSelf) bossBarRoot.SetActive(false);
             return;
@@ -878,7 +909,14 @@ public class ProCombatHUD : MonoBehaviour
 
         float ratio;
         string titleText;
-        if (hasMinoBoss)
+        if (hasDemonBoss)
+        {
+            ratio = activeDemonBoss.MaxHealth > 0f ? Mathf.Clamp01(activeDemonBoss.CurrentHp / activeDemonBoss.MaxHealth) : 0f;
+            titleText = activeDemonBoss.IsPhase2
+                ? $"{activeDemonBoss.BossTitle} - <color=#FF5522>PHASE II</color>"
+                : $"{activeDemonBoss.BossTitle} - <color=#FFB84D>PHASE I</color>";
+        }
+        else if (hasMinoBoss)
         {
             ratio = activeMinotaurBoss.MaxHealth > 0f ? Mathf.Clamp01(activeMinotaurBoss.CurrentHp / activeMinotaurBoss.MaxHealth) : 0f;
             titleText = activeMinotaurBoss.IsPhase2

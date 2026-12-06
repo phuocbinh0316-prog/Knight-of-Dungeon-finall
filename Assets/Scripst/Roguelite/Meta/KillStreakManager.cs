@@ -21,12 +21,14 @@ public class KillStreakManager : MonoBehaviour
 
     public event Action OnUpdated;
 
+    public static KillStreakManager Existing => instance;
+
     public static KillStreakManager Get()
     {
         if (instance == null)
         {
             var go = new GameObject("KillStreakManager");
-            DontDestroyOnLoad(go);
+            if (Application.isPlaying) DontDestroyOnLoad(go);
             instance = go.AddComponent<KillStreakManager>();
             instance.RunStartTime = Time.unscaledTime;
         }
@@ -43,6 +45,13 @@ public class KillStreakManager : MonoBehaviour
         TotalDamageDealt = 0f;
         RunStartTime = Time.unscaledTime;
         ScrollUpgradeUI.ResetRunStats();
+        OnUpdated?.Invoke();
+    }
+
+    /// <summary>Chỉ reset chuỗi Kill Streak khi hồi sinh Replay mà vẫn giữ nguyên các Lõi / Cuộn Sức Mạnh đã chọn.</summary>
+    public void ResetStreakOnly()
+    {
+        CurrentStreak = 0;
         OnUpdated?.Invoke();
     }
 

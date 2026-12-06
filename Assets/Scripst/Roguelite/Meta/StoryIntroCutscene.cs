@@ -62,12 +62,20 @@ public class StoryIntroCutscene : MonoBehaviour
         public float BoundsH;
     }
 
+    private string videoBaseName = "intro";
+
     public static void PlayThenLoad(string sceneName)
+    {
+        PlayTransition("intro", sceneName);
+    }
+
+    public static void PlayTransition(string clipBaseName, string sceneName)
     {
         if (activeInstance != null) return;
         Time.timeScale = 1f;
         var go = new GameObject("StoryIntroCutscene");
         activeInstance = go.AddComponent<StoryIntroCutscene>();
+        activeInstance.videoBaseName = string.IsNullOrEmpty(clipBaseName) ? "intro" : clipBaseName;
         activeInstance.targetSceneName = string.IsNullOrEmpty(sceneName) ? "map 1" : sceneName;
         activeInstance.BuildAndStart();
     }
@@ -232,12 +240,12 @@ public class StoryIntroCutscene : MonoBehaviour
 
     private IEnumerator RunStorySequence()
     {
-        // Play language-matched 1080p Remotion MP4 video (intro.mp4 for VI, intro_en.mp4 for EN)
+        // Play language-matched MP4 video ({videoBaseName}.mp4 for VI, {videoBaseName}_en.mp4 for EN)
         bool vi = GameLocalization.IsVietnamese;
-        string preferredFile = vi ? "intro.mp4" : "intro_en.mp4";
+        string preferredFile = vi ? $"{videoBaseName}.mp4" : $"{videoBaseName}_en.mp4";
         string mp4Path = Path.Combine(Application.streamingAssetsPath, "StoryIntro", preferredFile);
         if (!File.Exists(mp4Path))
-            mp4Path = Path.Combine(Application.streamingAssetsPath, "StoryIntro", "intro.mp4");
+            mp4Path = Path.Combine(Application.streamingAssetsPath, "StoryIntro", $"{videoBaseName}.mp4");
 
         if (File.Exists(mp4Path))
         {
@@ -334,11 +342,12 @@ public class StoryIntroCutscene : MonoBehaviour
         bool preloadStarted = false;
         float elapsed = 0f;
 
+        float preloadDelay = videoBaseName == "intro" ? 10f : 2.0f;
         while (!ended && !errored && !skipRequested)
         {
             elapsed += Time.unscaledDeltaTime;
-            // Preload target scene cleanly in background halfway through the 24s video for instant transition
-            if (!preloadStarted && elapsed >= 10f)
+            // Preload target scene cleanly in background for instant transition
+            if (!preloadStarted && elapsed >= preloadDelay)
             {
                 preloadStarted = true;
                 BeginPreload();
