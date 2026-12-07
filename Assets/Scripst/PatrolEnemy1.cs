@@ -132,8 +132,16 @@ public class PatrolEnemy1 : MonoBehaviour
     {
         // Cân bằng máu & sát thương quái thường với Fire Knight (50 HP / 4-15 DMG)
         if (maxHealth < 16f) maxHealth = 16f;
-        currentHp = maxHealth;
         if (damageE < 4f) damageE = 4f;
+        if (GameDifficulty.IsHard)
+        {
+            maxHealth *= GameDifficulty.EnemyHpMult;
+            damageE *= GameDifficulty.EnemyDamageMult;
+            moveSpeed *= GameDifficulty.EnemySpeedMult;
+            chaseSpeed *= GameDifficulty.EnemySpeedMult;
+            if (animator != null) animator.speed = 1.25f;
+        }
+        currentHp = maxHealth;
         if (player == null)
         {
             var p = FindAnyObjectByType<Player>();

@@ -922,4 +922,13 @@ public class Player : MonoBehaviour
             Destroy(collision.gameObject);
         }
     }
+
+    public void RestoreSavedState(Vector3 pos, float savedHp)
+    {
+        if (isDead) return;
+        transform.position = pos;
+        if (rb != null) rb.linearVelocity = Vector2.zero;
+        if (savedHp > 0f)
+            currentHp = Mathf.Clamp(savedHp, 1f, maxHealth);
+    }
 }

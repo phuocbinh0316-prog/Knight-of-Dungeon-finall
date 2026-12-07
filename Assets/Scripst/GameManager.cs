@@ -108,6 +108,8 @@ public class GameManager : MonoBehaviour
         SaveSystem.SubmitScore(score);
         SaveSystem.UnlockLevel(SceneManager.GetActiveScene().buildIndex + 1);
         RunManager.Get().BankCells();
+        string curWinNorm = SceneManager.GetActiveScene().name.ToLowerInvariant().Replace(" ", "");
+        if (curWinNorm == "map3") RunSaveManager.ClearSave();
         score = 0;
         Time.timeScale = 0;
         ProCombatHUD.ShowRunSummary(isVictory: true);

@@ -107,6 +107,14 @@ public static class CursedPassiveSystem
         OnSkillsChanged?.Invoke();
     }
 
+    public static void RestoreSkillLevel(CursedSkillId id, int level)
+    {
+        int lv = Mathf.Clamp(level, 0, MaxLevel);
+        if (lv <= 0) levels.Remove(id);
+        else levels[id] = lv;
+        OnSkillsChanged?.Invoke();
+    }
+
     public static int GetLevel(CursedSkillId id)
     {
         return levels.TryGetValue(id, out int lv) ? lv : 0;

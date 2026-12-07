@@ -218,8 +218,14 @@ public class Map3DemonBoss : MonoBehaviour, IDamageable
             return;
         }
 
-        phase1MaxHealth = Mathf.Min(phase1MaxHealth, 110f);
-        phase2MaxHealth = Mathf.Min(phase2MaxHealth, 160f);
+        phase1MaxHealth = Mathf.Min(phase1MaxHealth, 110f) * GameDifficulty.EnemyHpMult;
+        phase2MaxHealth = Mathf.Min(phase2MaxHealth, 160f) * GameDifficulty.EnemyHpMult;
+        p1MoveSpeed *= GameDifficulty.EnemySpeedMult;
+        p2MoveSpeed *= GameDifficulty.EnemySpeedMult;
+        p1AttackDamage *= GameDifficulty.EnemyDamageMult;
+        p2CleaveDamage *= GameDifficulty.EnemyDamageMult;
+        skillDamage *= GameDifficulty.EnemyDamageMult;
+        attackCooldown *= GameDifficulty.EnemyCooldownMult;
 
         IsPhase2 = false;
         activeMaxHp = phase1MaxHealth;

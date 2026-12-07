@@ -64,6 +64,8 @@ public class StoryIntroCutscene : MonoBehaviour
 
     private string videoBaseName = "intro";
 
+    public static bool IsPlaying => activeInstance != null;
+
     public static void PlayThenLoad(string sceneName)
     {
         PlayTransition("intro", sceneName);

@@ -130,13 +130,13 @@ public class Map2MinotaurBoss : MonoBehaviour, IDamageable
             return;
         }
 
-        // Keep serialized inspector values capped to balanced Boss stats in case older scene values were saved
-        maxHealth = Mathf.Min(maxHealth, 150f);
-        moveSpeed = Mathf.Min(moveSpeed, 2.6f);
-        chargeSpeed = Mathf.Min(chargeSpeed, 7.4f);
-        cleaveDamage1 = Mathf.Min(cleaveDamage1, 2f);
-        cleaveDamage2 = Mathf.Min(cleaveDamage2, 2.5f);
-        chargeDamage = Mathf.Min(chargeDamage, 2.5f);
+        // Keep serialized inspector values capped to balanced Boss stats (then scale up in Hard Mode)
+        maxHealth = Mathf.Min(maxHealth, 150f) * GameDifficulty.EnemyHpMult;
+        moveSpeed = Mathf.Min(moveSpeed, 2.6f) * GameDifficulty.EnemySpeedMult;
+        chargeSpeed = Mathf.Min(chargeSpeed, 7.4f) * GameDifficulty.EnemySpeedMult;
+        cleaveDamage1 = Mathf.Min(cleaveDamage1, 2f) * GameDifficulty.EnemyDamageMult;
+        cleaveDamage2 = Mathf.Min(cleaveDamage2, 2.5f) * GameDifficulty.EnemyDamageMult;
+        chargeDamage = Mathf.Min(chargeDamage, 2.5f) * GameDifficulty.EnemyDamageMult;
 
         currentHp = maxHealth;
         alive = true;

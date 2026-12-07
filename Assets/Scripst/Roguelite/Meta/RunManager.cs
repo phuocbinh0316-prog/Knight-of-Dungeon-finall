@@ -30,14 +30,15 @@ public class RunManager : MonoBehaviour
 
     public void AddCells(int amount)
     {
-        CellsThisRun += amount;
+        if (amount <= 0) return;
+        CellsThisRun += Mathf.RoundToInt(amount * GameDifficulty.RewardMult);
         onChanged?.Invoke();
     }
 
     public void AddGold(int amount)
     {
         if (amount <= 0) return;
-        Gold += amount;
+        Gold += Mathf.RoundToInt(amount * GameDifficulty.RewardMult);
         onChanged?.Invoke();
     }
 
@@ -71,6 +72,16 @@ public class RunManager : MonoBehaviour
     public void NextDepth()
     {
         Depth++;
+        onChanged?.Invoke();
+    }
+
+    /// <summary>Khôi phục trạng thái lượt chơi đã lưu khi bấm Tiếp Tục.</summary>
+    public void RestoreState(int depth, int cells, int gold, int kills)
+    {
+        Depth = Mathf.Max(1, depth);
+        CellsThisRun = Mathf.Max(0, cells);
+        Gold = Mathf.Max(0, gold);
+        Kills = Mathf.Max(0, kills);
         onChanged?.Invoke();
     }
 

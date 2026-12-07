@@ -73,13 +73,13 @@ public class PatrolBoss : MonoBehaviour
 
     private void Start()
     {
-        // Cap serialized scene values so Frost Guardian stays fair & balanced
-        maxHealth = Mathf.Min(maxHealth, 160f);
-        damageE = Mathf.Min(damageE, 3.5f);
-        chaseSpeed = Mathf.Min(chaseSpeed, 3.1f);
-        meleeCooldown = Mathf.Max(meleeCooldown, 2.05f);
-        phase1SkillCooldown = Mathf.Max(phase1SkillCooldown, 7.2f);
-        phase2SkillCooldown = Mathf.Max(phase2SkillCooldown, 4.8f);
+        // Cap serialized scene values so Frost Guardian stays fair & balanced (then scale up in Hard Mode)
+        maxHealth = Mathf.Min(maxHealth, 160f) * GameDifficulty.EnemyHpMult;
+        damageE = Mathf.Min(damageE, 3.5f) * GameDifficulty.EnemyDamageMult;
+        chaseSpeed = Mathf.Min(chaseSpeed, 3.1f) * GameDifficulty.EnemySpeedMult;
+        meleeCooldown = Mathf.Max(meleeCooldown, 2.05f) * GameDifficulty.EnemyCooldownMult;
+        phase1SkillCooldown = Mathf.Max(phase1SkillCooldown, 7.2f) * GameDifficulty.EnemyCooldownMult;
+        phase2SkillCooldown = Mathf.Max(phase2SkillCooldown, 4.8f) * GameDifficulty.EnemyCooldownMult;
 
         currentHp = maxHealth;
         if (player == null)

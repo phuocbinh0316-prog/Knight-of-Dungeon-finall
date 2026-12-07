@@ -83,6 +83,9 @@ public class MainMenuAnimatedBG : MonoBehaviour
     private VideoPlayer vp;
     private RawImage rawImg;
     private RenderTexture rt;
+    private AudioSource ravenSource;
+    private AudioClip ravenClip;
+    private float nextRavenCawTime;
     private bool started;
 
     public void StartLoopVideo()
@@ -130,6 +133,42 @@ public class MainMenuAnimatedBG : MonoBehaviour
         vp.url = path;
         vp.prepareCompleted += OnVideoPrepared;
         vp.Prepare();
+
+        // Ambient raven caw SFX synced to the black raven flock flying across the moon
+        ravenClip = Resources.Load<AudioClip>("Audio/raven_caw");
+        if (ravenClip != null)
+        {
+            ravenSource = gameObject.GetComponent<AudioSource>();
+            if (ravenSource == null) ravenSource = gameObject.AddComponent<AudioSource>();
+            ravenSource.playOnAwake = false;
+            ravenSource.loop = false;
+            ravenSource.spatialBlend = 0f;
+            ravenSource.ignoreListenerPause = true;
+            nextRavenCawTime = Time.unscaledTime + 0.9f;
+        }
+    }
+
+    private void Update()
+    {
+        if (!started || ravenClip == null || ravenSource == null) return;
+
+        // Mute & stop raven caw completely while Story Intro / Transition Cutscene is playing
+        if (StoryIntroCutscene.IsPlaying)
+        {
+            if (ravenSource.isPlaying) ravenSource.Stop();
+            return;
+        }
+
+        if (Time.unscaledTime >= nextRavenCawTime)
+        {
+            nextRavenCawTime = Time.unscaledTime + 6.0f; // Matches the 6s raven flock pass across the moon
+            float sfxMaster = AudioManager.Instance != null ? AudioManager.Instance.masterSfxVolume : 0.5f;
+            if (sfxMaster > 0.01f)
+            {
+                float vol = Mathf.Clamp01(sfxMaster * 0.30f);
+                ravenSource.PlayOneShot(ravenClip, vol);
+            }
+        }
     }
 
     private void OnVideoPrepared(VideoPlayer source)

@@ -161,6 +161,15 @@ public class Map2FantasyMonster : MonoBehaviour, IDamageable
                 cellReward = 3;
                 break;
         }
+
+        if (GameDifficulty.IsHard)
+        {
+            maxHealth *= GameDifficulty.EnemyHpMult;
+            moveSpeed *= GameDifficulty.EnemySpeedMult;
+            chaseSpeed *= GameDifficulty.EnemySpeedMult;
+            attackDamage *= GameDifficulty.EnemyDamageMult;
+            attackCooldown *= GameDifficulty.EnemyCooldownMult;
+        }
     }
 
     private void OnEnable()

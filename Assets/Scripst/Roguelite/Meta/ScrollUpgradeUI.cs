@@ -58,6 +58,14 @@ public class ScrollUpgradeUI : MonoBehaviour
         OnStatsChanged?.Invoke();
     }
 
+    public static void RestoreRunStats(int brutality, int tactics, int survival)
+    {
+        BrutalityLevel = Mathf.Max(0, brutality);
+        TacticsLevel = Mathf.Max(0, tactics);
+        SurvivalLevel = Mathf.Max(0, survival);
+        OnStatsChanged?.Invoke();
+    }
+
     public static ScrollUpgradeUI Get()
     {
         if (instance == null)
